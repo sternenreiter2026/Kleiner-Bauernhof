@@ -139,7 +139,7 @@ const THINGS = {
   schaukel:  {name:'Schaukel', w:2, d:1, h:56, star:12, lv:2, tab:2, col:5},
   muehle:    {name:'Windmühle', w:2, d:2, h:120, star:20, lv:3, tab:2, col:5},
   teich:     {name:'Ententeich', w:3, d:2, h:8, gift:1, uni:1},
-  stall:     {name:'Glaciers Stall', w:2, d:2, h:80, gift:1, uni:1, col:5},
+  baumhaus:  {name:'Baumhaus', w:2, d:2, h:96, gift:1, uni:1, col:5},
   zelt:      {name:'Festzelt', w:3, d:3, h:100, gift:1, uni:1, col:5},
 };
 const COLORS = ['#d9483b','#3f83c4','#e8a92c','#8a5bb8','#4b9b5b'];   // Dach- und Blumenfarben
@@ -150,10 +150,10 @@ const STORIES = [
     {who:'Opa Heinrich', text:'Am Bach sitzen drei kleine Enten ohne Teich! Ich locke sie mit Weizen zu dir.', need:{weizen:6}},
     {who:'Opa Heinrich', text:'Ich grabe einen Teich für sie. Graben macht aber ganz schön hungrig …', need:{brot:2}},
     {who:'Opa Heinrich', text:'Fast fertig! Noch ein kräftiges Frühstück, dann lasse ich das Wasser ein.', need:{ei:3, brot:1}}]},
-  {title:'Spuren im Mondschein', lv:3, gift:'stall', steps:[
-    {who:'Oma Erna', text:'Heute Nacht habe ich glitzernde Hufspuren gesehen. Legen wir etwas Mais aus!', need:{mais:5}},
-    {who:'Oma Erna', text:'Der Mais ist weg, und da lag ein silbernes Haar! Ob es Karotten mag?', need:{karotte:5}},
-    {who:'Oma Erna', text:'Es ist ein Einhorn und heißt Glacier! Es möchte bleiben. Helfen wir ihm beim Einziehen.', need:{karotte:4, milch:2, butter:1}}]},
+  {title:'Ein Baumhaus für alle', lv:3, gift:'baumhaus', steps:[
+    {who:'Mia von nebenan', text:'Auf deinem Hof wäre Platz für ein Baumhaus! Mein Papa hilft uns, aber er braucht erst mal Popcorn-Mais.', need:{mais:5}},
+    {who:'Mia von nebenan', text:'Die Bretter sind schon da! Jetzt brauchen wir etwas zum Knabbern beim Sägen.', need:{karotte:5}},
+    {who:'Mia von nebenan', text:'Nur noch das Dach! Mit einem richtig guten Picknick schaffen wir es heute.', need:{karotte:4, milch:2, butter:1}}]},
   {title:'Das große Dorffest', lv:6, gift:'zelt', steps:[
     {who:'Bürgermeisterin Lotte', text:'Wir feiern ein Dorffest! Dafür brauchen wir zuerst Käse und Brot für alle.', need:{kaese:2, brot:3}},
     {who:'Bürgermeisterin Lotte', text:'Jetzt noch Getränke und etwas Süßes aufs Brot.', need:{saft:3, marmelade:2}},
@@ -212,8 +212,14 @@ function fresh() {
   add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('busch',4,2); add('blumen',0,4); add('blumen',3,4,{c:2}); add('apfelbaum',11,10); add('busch',12,8);
   return s;
 }
+// Alte Spielstände anpassen: Der frühere Stall wird zum Baumhaus (gleiche Größe, gleicher Platz)
+function migrate(s) {
+  s.things.forEach(t => { if (t.k==='stall') t.k = 'baumhaus'; });
+  if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
+  if (s.story===1 && Array.isArray(s.orders)) s.orders = s.orders.map(o => o && o.story && o.who!==STORIES[1].steps[0].who ? null : o);
+}
 function load(txt) {
-  try { const s = JSON.parse(txt); if (s && Array.isArray(s.things) && s.things.length && s.things.every(t => THINGS[t.k]) && s.inv && Array.isArray(s.orders)) return Object.assign(fresh(), s); } catch (e) {}
+  try { const s = JSON.parse(txt); if (s && Array.isArray(s.things)) migrate(s); if (s && Array.isArray(s.things) && s.things.length && s.things.every(t => THINGS[t.k]) && s.inv && Array.isArray(s.orders)) return Object.assign(fresh(), s); } catch (e) {}
   return null;
 }
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(S, (k,v) => k==='id' ? undefined : v)); } catch (e) {} }
@@ -324,10 +330,12 @@ const DRAW = {
   schaukel(g,c) { const k='#a5683a'; shadow(g,...P(1,.5),38); for (const x of [.25,1.75]) { line(g,P(x,.1),P(x,.5,54),5,shade(k,-.2)); line(g,P(x,.9),P(x,.5,54),5,k); } line(g,P(.15,.5,54),P(1.85,.5,54),6,k); for (const x of [.55,1.15]) { line(g,P(x,.5,53),P(x,.5,14),1.6,'#f6ead0'); line(g,P(x+.3,.5,53),P(x+.3,.5,14),1.6,'#f6ead0'); flat(g,x-.04,.4,.38,.22,COLORS[c],14); L(g,x-.04,x+.34,.62,11,14,shade(COLORS[c],-.25)); } },
   muehle(g,c) { const [x,y]=P(1,1); shadow(g,x,y+6,48); el(g,x,y+4,30,15,'#a89c86'); poly(g,[[x-30,y+4],[x+30,y+4],[x+19,y-72],[x-19,y-72]],'#fbf1dc'); poly(g,[[x+8,y+18],[x+30,y+4],[x+19,y-72],[x+8,y-68]],'#e3d4b6'); poly(g,[[x-30,y+4],[x-20,y+13],[x,y+19],[x+12,y+17],[x+10,y]],'#fbf1dc'); el(g,x,y-72,23,10,shade(COLORS[c],-.2)); poly(g,[[x-23,y-73],[x+23,y-73],[x,y-102]],COLORS[c]); g.fillStyle='#8a5230'; g.beginPath(); g.roundRect ? g.roundRect(x-11,y-12,18,29,[9,9,0,0]) : g.rect(x-11,y-12,18,29); g.fill(); el(g,x-2,y-34,6,7,'#8fd0ee'); },
   teich(g) { const [x,y]=P(1.5,1); el(g,x-4,y+1,82,38,'#b79a63'); el(g,x-4,y,76,34,'#4aa3cf'); el(g,x-16,y-5,52,20,'#6cbde2'); el(g,x-26,y-9,20,5,'#a5dcf3'); [[-78,3],[-60,24],[66,14],[40,31],[58,-20]].forEach(([a,b]) => { el(g,x+a,y+b,9,6,'#9b9282'); el(g,x+a-1,y+b-2,7,4,'#c4bcac'); }); [[-50,-24],[-44,-26],[-56,-21],[74,-4],[68,-7]].forEach(([a,b]) => { line(g,[x+a,y+b],[x+a+1,y+b-22],2.5,'#4f8a34'); el(g,x+a+1,y+b-22,2.6,6,'#7a4a2a'); }); [[22,14],[36,8],[-30,16]].forEach(([a,b]) => { el(g,x+a,y+b,9,4.5,'#4f9a3a'); }); el(g,x+22,y+11,4,3,'#ff9fc0'); },
-  stall(g,c) { const W='#cfe6f5'; box(g,.18,.18,1.6,1.5,0,38,W); gable(g,.18,.18,1.6,1.5,38,36,COLORS[c],W); L(g,.62,1.36,1.68,0,33,'#fff'); L(g,.68,1.3,1.68,0,30,'#6d4b7a'); L(g,.68,1.3,1.69,0,13,'#b48bc4'); winR(g,1.78,.75,14); const [a,b]=P(1.78,.93,52); starAt(g,a,b,8,'#ffd33c'); starAt(g,...P(.35,1.68,20),5,'#fff'); starAt(g,...P(1.58,1.68,20),5,'#fff'); },
+  baumhaus(g,c) { const [x,y]=P(1,1), W='#d9a566'; shadow(g,x,y+4,50); poly(g,[[x-13,y+6],[x+13,y+6],[x+9,y-46],[x-9,y-46]],'#7a4a2a'); poly(g,[[x+3,y+6],[x+13,y+6],[x+9,y-46],[x+3,y-46]],'#633a20'); blob(g,x-34,y-64,22,'#4f9a3a'); blob(g,x+36,y-62,21,'#4f9a3a'); blob(g,x+2,y-88,27,'#4f9a3a');
+    box(g,.3,.3,1.4,1.4,34,5,'#a5683a'); g.save(); g.translate(0,-39); box(g,.5,.5,.95,.9,0,26,W); gable(g,.5,.5,.95,.9,26,24,COLORS[c],W,.12); L(g,.62,.88,1.4,0,20,'#6b3c20'); winL(g,1.04,1.4,7,.26); winR(g,1.45,.8,7,.3); g.restore();
+    const a=P(1.28,1.7,39), b=P(1.28,1.95,0); for (const d of [0,11]) line(g,[a[0]+d,a[1]+d*.5],[b[0]+d,b[1]+d*.5],3,'#c48b52'); for (let i=1;i<6;i++) { const t=i/6, q=a[0]+(b[0]-a[0])*t, w=a[1]+(b[1]-a[1])*t; line(g,[q,w],[q+11,w+5.5],2.6,'#d9a566'); }
+    blob(g,x-44,y-44,13,'#57a541'); blob(g,x+47,y-42,12,'#57a541'); },
   zelt(g,c) { const k=COLORS[c], [x,y]=P(1.5,1.5); shadow(g,x,y+6,92); flat(g,.25,.25,2.5,2.5,'#d9b77a'); for (let i=0;i<5;i++) { L(g,.3+i*.48,.3+(i+1)*.48,2.7,0,34,i%2 ? '#fff' : k); R(g,2.7,.3+i*.48,.3+(i+1)*.48,0,34,i%2 ? '#e6e0d4' : shade(k,-.16)); } L(g,1.2,1.8,2.71,0,30,'#6b3c20'); const t=P(1.5,1.5,92); for (let i=0;i<5;i++) { poly(g,[P(.15+i*.54,2.85,32),P(.15+(i+1)*.54,2.85,32),t],i%2 ? '#fff' : k); poly(g,[P(2.85,.15+i*.54,32),P(2.85,.15+(i+1)*.54,32),t],i%2 ? '#e6e0d4' : shade(k,-.16)); } line(g,t,[t[0],t[1]-20],3,'#7a4a2a'); poly(g,[[t[0],t[1]-20],[t[0]+20,t[1]-14],[t[0],t[1]-8]],'#ffd33c'); },
 };
-function starAt(g,x,y,r,col) { const a=[]; for (let i=0;i<10;i++) { const q=i%2 ? r*.45 : r, w=i*Math.PI/5-Math.PI/2; a.push([x+Math.cos(w)*q,y+Math.sin(w)*q]); } poly(g,a,col); }
 function shopfront(g,c,sym,X=1.78) { const Y=1.68, e=X-.18;
   L(g,.3,.66,Y,0,27,'#8a5230'); L(g,.35,.61,Y,13,24,'#8fd0ee'); L(g,.8,.8+e*.5,Y,9,27,'#fff7e6'); L(g,.84,.76+e*.5,Y,11,25,'#8fd0ee');
   for (let i=0;i<6;i++) { const a=.24+i*(e-.1)/6, b=a+(e-.1)/6; poly(g,[P(a,Y,34),P(b,Y,34),P(b,Y+.24,26),P(a,Y+.24,26)],i%2 ? '#fff' : COLORS[c]); }
@@ -348,7 +356,6 @@ function chicken(g,c) { el(g,0,0,9,4,'rgba(60,40,0,.25)'); line(g,[-2,-3],[-2,0]
 function cow(g,c) { el(g,0,0,22,8,'rgba(30,60,0,.25)'); for (const x of [-14,-8,8,14]) line(g,[x,-12],[x,-1],4.5,x%4 ? '#e5dccd' : '#fff'); el(g,0,-19,20,12,'#fffaf2'); el(g,-7,-22,8,6,c); el(g,8,-15,6,5,c); el(g,-5,-9,5,3,'#ffb9c4'); line(g,[-19,-22],[-23,-9],2,'#e5dccd'); el(g,-23,-8,2.4,3.5,c); el(g,13,-34,4,3,c,-.5); el(g,29,-34,4,3,c,.5); el(g,21,-29,9,9.5,'#fffaf2'); el(g,17,-32,4.5,5,c); el(g,22,-23,8,5.5,'#ffb9c4'); el(g,19,-23,1.2,1.5,'#9a5560'); el(g,25,-23,1.2,1.5,'#9a5560'); el(g,18,-31,1.5,2,'#222'); el(g,25,-31,1.5,2,'#222'); line(g,[16,-38],[14,-42],2.5,'#d8c49a'); line(g,[26,-38],[28,-42],2.5,'#d8c49a'); }
 function duck(g,c) { el(g,0,1,11,4,'#a5dcf3'); poly(g,[[-8,-5],[-14,-9],[-7,-1]],c); el(g,0,-3,9,5.5,c); el(g,-1,-4,5,3,shade(c,-.12)); el(g,7,-11,5,5,c); poly(g,[[11,-12],[17,-10],[11,-8]],'#ff9526'); el(g,8.5,-12,1.1,1.3,'#222'); }
 function girl(g,f) { el(g,0,0,10,4.5,'rgba(30,60,0,.28)'); const s=f ? 2 : -2; line(g,[-3,-10],[-3+s,-2],5,'#3f6fb0'); line(g,[3,-10],[3-s,-2],5,'#3f6fb0'); el(g,-3+s,-1,4,2.4,'#d9483b'); el(g,4-s,-1,4,2.4,'#d9483b'); el(g,-8,-28,4,8,'#a9642e',.2); el(g,8,-28,4,8,'#a9642e',-.2); poly(g,[[-7,-23],[7,-23],[8,-8],[-8,-8]],'#3f83c4'); line(g,[-7,-21],[-10,-13+s],4,'#ffd33c'); line(g,[7,-21],[10,-13-s],4,'#ffd33c'); g.fillStyle='#ffd33c'; g.fillRect(-7,-24,14,5); el(g,0,-32,9,9,'#ffdcbc'); el(g,0,-37,9.5,5.5,'#a9642e'); el(g,0,-39,15,4.5,'#f0c65a'); el(g,0,-42,8,5.5,'#f7d674'); g.fillStyle='#d9483b'; g.fillRect(-8,-41,16,2.6); el(g,-3,-31,1.3,1.8,'#3a2312'); el(g,4,-31,1.3,1.8,'#3a2312'); el(g,-5.5,-28,2,1.3,'#ffb3a0'); el(g,6,-28,2,1.3,'#ffb3a0'); g.beginPath(); g.arc(.5,-29,2.6,.3,2.8); g.strokeStyle='#a8503a'; g.lineWidth=1.3; g.stroke(); }
-function unicorn(g,f) { el(g,0,0,24,8,'rgba(30,60,0,.25)'); const s=f ? 3 : -3; for (const [x,d] of [[-13,s],[-7,-s],[9,s],[14,-s]]) { line(g,[x,-16],[x+d,-3],5,x%2 ? '#dcecf6' : '#fff'); line(g,[x+d,-3],[x+d,-1],5.5,'#8fc9ea'); } for (const [d,k] of [[0,'#7fc8f0'],[3,'#b79bea'],[-3,'#ff9fc8']]) { g.beginPath(); g.moveTo(-18,-26); g.quadraticCurveTo(-34+d,-24,-28+d,-6); g.strokeStyle=k; g.lineWidth=5; g.stroke(); } el(g,0,-22,20,10.5,'#fff'); poly(g,[[8,-28],[20,-22],[28,-44],[16,-46]],'#fff'); el(g,25,-45,10,7.5,'#fff',.25); el(g,32,-42,5,4.5,'#ffe3ec'); poly(g,[[17,-51],[22,-51],[18,-60]],'#fff'); poly(g,[[24,-51],[29,-50],[33,-67]],'#ffd33c'); el(g,26,-46,1.8,2.4,'#26415a'); el(g,23,-41,2.4,1.5,'#ffc4d6'); [[19,-52,'#7fc8f0'],[14,-46,'#b79bea'],[11,-39,'#ff9fc8'],[8,-32,'#7fc8f0']].forEach(([x,y,k]) => el(g,x,y,5,6.5,k,.5)); }
 function vanD(g) { shadow(g,...P(1,.5),62); box(g,.1,.12,1.25,.76,8,36,'#d9483b'); box(g,1.35,.14,.5,.72,8,22,'#f4f0e4'); poly(g,[P(1.35,.86,30),P(1.68,.86,30),P(1.5,.86,42),P(1.35,.86,42)],'#8fd0ee'); poly(g,[P(1.7,.14,30),P(1.7,.86,30),P(1.5,.86,43),P(1.5,.14,43)],'#b5e0f3'); flat(g,1.35,.14,.15,.72,'#fffaf0',43); L(g,.3,1.15,.88,16,36,'#fff7e6'); { const [a,b]=P(.72,.88,26); signs.push(['ei',a-9,b-9,18]); }; for (const x of [.4,1.5]) { const p=P(x,.9,8); el(g,p[0],p[1],7.5,9,'#333'); el(g,p[0],p[1],3,4,'#ddd'); } el(g,...P(1.85,.25,16),3,4,'#ffe98a'); el(g,...P(1.85,.75,16),3,4,'#ffe98a'); }
 
 /* ----- Sprite-Zwischenspeicher: jedes Bild wird nur einmal gezeichnet ----- */
@@ -434,10 +441,9 @@ function frame(ts) {
   g.translate(W/2,H/2); g.scale(cam.z,cam.z); g.translate(-cam.x,-cam.y);
   g.drawImage(ground.c,-ground.ox,-ground.oy,ground.w,ground.h);
   flat(g,-40,N+.45,80+N,1.5,'#b58e58'); flat(g,-40,N+.55,80+N,1.3,'#d8b67c'); flat(g,-40,N+1.12,80+N,.1,'#c5a063');
-  if (owns('stall')&&!walkers[1]) walkers.push({k:'uni',x:7.5,y:9.5,tx:7.5,ty:9.5,sp:1.1,wait:1});
   if (mode&&(mode.m==='edit'||mode.m==='place')) { g.strokeStyle='rgba(255,255,255,.4)'; g.lineWidth=1.2; g.beginPath(); for (let i=0;i<=N;i++) { g.moveTo(...P(i,0)); g.lineTo(...P(i,N)); g.moveTo(...P(0,i)); g.lineTo(...P(N,i)); } g.stroke(); }
   const slots=walkers.map(m => { if (!still) walk(m,dt); let at=-1; order.forEach((o,i) => { const f=o.x+o.w<=m.x||o.y+o.d<=m.y, b=m.x<o.x||m.y<o.y; if (f&&!b || (!THINGS[o.k].h && m.x>=o.x&&m.y>=o.y)) at=i; }); return at; });
-  const put = i => walkers.forEach((m,j) => { if (slots[j]!==i) return; const mv=m.wait<=0, f=mv&&((m.step*5|0)%2), p=P(m.x,m.y); blit(g,small(m.k+f,G=>(m.k==='girl' ? girl : unicorn)(G,f)),p[0],p[1]-(f?1.5:0),m.flip); });
+  const put = i => walkers.forEach((m,j) => { if (slots[j]!==i) return; const mv=m.wait<=0, f=mv&&((m.step*5|0)%2), p=P(m.x,m.y); blit(g,small(m.k+f,G=>girl(G,f)),p[0],p[1]-(f?1.5:0),m.flip); });
   put(-1); order.forEach((t,i) => { if (!(mode&&mode.drag&&mode.sel===t)) drawThing(t,T); put(i); });
   // Lieferwagen
   { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,N+.7)); }
@@ -469,7 +475,7 @@ function tap(t) {
     if (startJob(t,k)) return toast(`Die ${wer} fressen ${ITEMS[f].name}. Mmh!`); return toast(`Die ${wer} möchten ${n} ${ITEMS[f].name}.`);
   }
   if (THINGS[t.k].prod) { collect(t); return openWork(t); }
-  if (t.k==='stall') toast('Glacier freut sich, dass du da bist!'); if (t.k==='teich') toast('Quak, quak!');
+  if (t.k==='baumhaus') toast('Von hier oben sieht man den ganzen Hof!'); if (t.k==='teich') toast('Quak, quak!');
 }
 function place(k,x,y) {
   const T=THINGS[k]; if (!free(k,x,y)) return false;
