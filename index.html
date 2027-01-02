@@ -130,8 +130,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '2.6';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.7';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.7', '2. Januar 2027', ['Fenster gehen nach dem Antippen nicht mehr von selbst wieder zu. Das traf vor allem das Försterhaus.', 'Knöpfe reagieren zuverlässig, auch während gerade etwas hergestellt wird.']],
   ['2.6', '2. Januar 2027', ['Opas Hof: Die Bank hat ihn vor langer Zeit genommen. Sobald du ein Bauernhaus hast, kannst du ihn Stück für Stück zurückkaufen. Die Bank steht vorn an der Straße.', 'Neu mit dem Wald: Försterhaus und Sägewerk für Holz und Bretter.', 'Neu mit der alten Mühle: Mehl, Tomaten, Nudeln, Nudelauflauf und Pizza.', 'Für das Hofanwesen brauchen die Handwerker jetzt auch Bretter.', 'Tauschst du einen Auftrag, kommt der neue nach einer Minute.']],
   ['2.5', '2. Januar 2027', ['Antippen ist viel genauer: Du triffst jetzt das, was du siehst. Bäume und Deko verdecken keine Felder mehr.', 'Auch die Blasen und Uhren über den Gebäuden kannst du antippen.', 'Felder, Hühnerhöfe und Kuhweiden haben jetzt eine Höchstzahl. Sie steigt mit jedem Hausausbau. Was du schon hast, bleibt.']],
   ['2.4', '2. Januar 2027', ['Level gibt es nicht mehr. Jetzt baust du dein Haus aus: von der Kate bis zum Hofanwesen. Jede Stufe bringt neue Sachen für deinen Hof.', 'Tippe dein Haus an, um Waren zur Baustelle zu bringen und den Ausbau zu starten.', 'Alles, was du schon hattest, bleibt dir erhalten.']],
@@ -933,7 +934,7 @@ function shopNews() {          // Meldungen erst zeigen, wenn gerade nichts ande
   else if (rankMsg) { const m=rankMsg; rankMsg=''; shopAway=0; sfx('level'); open('Dein Ansehen wächst!', `<div class="row" style="justify-content:center">${ic('ruf','')}</div><p>Im Dorf bist du jetzt <b>${m}</b>. Dafür bekommst du 3 Sterne und einen Regalplatz mehr im Hofladen.</p><button class="btn" data-a="close">Weiter</button>`); $('body').querySelector('svg').style.cssText='width:90px;height:90px'; }
   else if (shopAway) { toast(`Im Hofladen ${shopAway===1 ? 'wurde 1 Sache' : 'wurden '+shopAway+' Sachen'} verkauft.`); shopAway=0; }
 }
-setInterval(() => { shopTick(); houseTick(); orderTick(); shopNews(); },1000);
+setInterval(() => { if (held()) return; shopTick(); houseTick(); orderTick(); shopNews(); },1000);
 function cashIn() { const c=S.shop.cash; if (!c) return; S.shop.cash=0; S.coins+=c; const h=S.things.find(t => t.k==='hofladen'); pop(h.x+1,h.y+1,'coin',c); sfx('deliver'); later(); }
 function openShelf(keep) {
   const y=keep ? $('body').scrollTop : 0, o=S.shop, a=rank(), nx=RANKS[a+1], base=RANKS[a][1], left=Math.max(0,SHOP.every-(now()-o.t)/1000);
@@ -1022,11 +1023,17 @@ const ACT = {
     loaded=s; open('Alle Plätze sind belegt', `<p>Soll <b>${esc(s.farm)}</b> den jetzigen Hof <b>${esc(S.farm)}</b> ersetzen? Der jetzige Hof ist dann weg.</p><div class="row"><button class="btn" data-a="parents">Abbrechen</button><button class="btn n" data-a="importok">Ersetzen</button></div>`); },
   importok(){ const s=loaded; loaded=null; if (s) { S.farm=''; useFarm(s,cur); toast(`${s.farm} geladen.`); } },
 };
+/* Ein Tipp gehört dorthin, wo der Finger aufgesetzt hat. Öffnet sich beim Loslassen ein Fenster, schicken manche Browser danach noch einen Klick an dieselbe Stelle. Der würde das Fenster sofort schließen oder einen Knopf darin drücken. */
+const zone = e => e&&e.closest ? (e.closest('#veil,#seed,#c')||{id:'rest'}).id : 'rest';
+let downZone=null, pressed=0; const held = () => pressed&&Date.now()-pressed<4000;          // held: Finger liegt auf, solange kein Fenster neu zeichnen
+addEventListener('pointerdown', e => { downZone=zone(e.target); pressed=Date.now(); }, true);
+for (const k of ['pointerup','pointercancel']) addEventListener(k, () => setTimeout(() => { pressed=0; },60), true);
+addEventListener('click', e => { if (e.detail&&downZone&&zone(e.target)!==downZone) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('click', e => { const b=e.target.closest('[data-a]'); if (!b||b.disabled) return; audio(); const [f,v]=b.dataset.a.split(':'); ACT[f](v); });
 $('x').onclick=close; $('veil').addEventListener('click', e => { if (e.target.id==='veil'&&S.farm) close(); });
 addEventListener('keydown', e => { if (e.key==='Escape') { if (!$('veil').hidden) { if (S.farm) close(); } else if (mode) setMode(null); } if (e.key==='Enter'&&e.target.id==='nm') (S.farm?ACT.name:ACT.start)(); });
 $('sign').onclick=openFarm; $('bO').onclick=openOrders; $('bS').onclick=openShop; $('bE').onclick=() => setMode({m:'edit',sel:null}); $('bV').onclick=openStock;
-setInterval(() => { if (sheetFn&&$('ttl').textContent===THINGS[workT?.k]?.name&&!$('veil').hidden&&workT.q?.length) { collect(workT); const y=$('body').scrollTop; openWork(workT); $('body').scrollTop=y; } },1000);
+setInterval(() => { if (!held()&&sheetFn&&$('ttl').textContent===THINGS[workT?.k]?.name&&!$('veil').hidden&&workT.q?.length) { collect(workT); const y=$('body').scrollTop; openWork(workT); $('body').scrollTop=y; } },1000);
 
 /* ----- Töne ----- */
 let ac=null; function audio() { if (!S.sound) return; try { ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if (ac.state==='suspended') ac.resume(); } catch (e) {} }
