@@ -28,7 +28,25 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #bar i{display:block;height:100%;background:var(--sun);border-radius:9px}
 #money{display:flex;flex-direction:column;gap:5px}
 #money span{background:var(--paper);border-radius:99px;padding:2px 14px 2px 5px;display:flex;gap:6px;align-items:center;font-weight:800;font-size:18px;border-bottom:4px solid #dcc48d}
-#hint{position:absolute;top:86px;left:50%;transform:translateX(-50%);background:var(--paper);border-radius:16px;padding:8px 16px;text-align:center;width:max-content;max-width:min(92vw,460px);border-bottom:4px solid #dcc48d;pointer-events:none}
+#tour{position:absolute;top:92px;left:50%;transform:translateX(-50%);width:min(94vw,470px);background:var(--paper);border-radius:18px;padding:10px 12px;border-bottom:5px solid #dcc48d;display:flex;gap:10px;align-items:center;z-index:3}
+#tour>svg{width:62px;height:62px;flex:none}
+#tour p{margin:0;line-height:1.25}
+#tour div{flex:1}
+#tour .row{margin-top:6px;justify-content:flex-start}
+#tour .btn{padding:3px 14px;font-size:16px}
+#tour .skip{background:none;text-decoration:underline;font-size:15px;padding:0 6px}
+#seed{position:absolute;z-index:4;background:var(--paper);border-radius:20px;border-bottom:6px solid #dcc48d;padding:8px;width:max-content;max-width:96vw}
+#seed p{margin:0 4px 5px;text-align:center;font-size:15px}
+#seed div{display:flex;gap:6px}
+#seed button,#seed span{width:80px;background:#fff;border-radius:14px;padding:6px 2px;text-align:center;font-size:14px;line-height:1.2;touch-action:none;display:flex;flex-direction:column;align-items:center}
+#seed svg{width:44px;height:44px;pointer-events:none}
+#seed span{opacity:.5}
+#grain{position:absolute;z-index:6;width:56px;height:56px;pointer-events:none;transform:translate(-50%,-85%)}
+@keyframes puls{50%{box-shadow:0 0 0 7px #ffc933;transform:scale(1.05)}}
+body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"],body[data-tour=deliver] #bO,body[data-tour=deliver] .ord:first-child [data-a^=deliver],body[data-tour=shop] #bS,body[data-tour=move] #bE{animation:puls 1.1s infinite;position:relative;z-index:1}
+.help{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:9px}
+.help svg{width:46px;height:46px;flex:none}
+.help p{margin:0!important}
 #nav{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:0 8px}
 #nav button{position:relative;background:var(--paper);border-bottom:6px solid #dcc48d;border-radius:18px;flex:1;max-width:112px;padding:7px 4px 4px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
 #nav svg{width:38px;height:38px}
@@ -40,7 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .btn.y{background:var(--sun);border-color:#cf9400;color:var(--ink)}
 .btn.n{background:#e9d5a4;border-color:#c7ab6c;color:var(--ink)}
 .btn:disabled{background:#d9ccb0;border-color:#bdaf8f;color:#7d6c52;cursor:default}
-#veil{position:absolute;inset:0;background:#26400f88;display:flex;align-items:flex-end;justify-content:center}
+#veil{position:absolute;inset:0;z-index:8;background:#26400f88;display:flex;align-items:flex-end;justify-content:center}
 #sheet{background:var(--paper);border-radius:24px 24px 0 0;width:min(100%,680px);max-height:80%;display:flex;flex-direction:column;border-top:8px solid var(--wood)}
 #sheet header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px}
 #sheet h2{margin:0;font-size:25px;line-height:1.1;font-weight:800}
@@ -64,10 +82,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .need .ok{background:#d4efbf}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #body input,#body textarea{font:inherit;font-size:18px;color:var(--ink);width:100%;border:3px solid #dcc48d;border-radius:14px;padding:9px 12px;background:#fff;user-select:text;-webkit-user-select:text;margin-bottom:10px}
-#toast{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:8px 18px;width:max-content;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
+#toast{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:8px 18px;width:max-content;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:9}
 #toast.on{opacity:1}
-@media(max-height:480px){#hint{top:10px;max-width:38vw;font-size:14px}#nav svg{width:28px;height:28px}#sheet{max-height:94%}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-height:480px){#tour{top:8px;width:46vw;font-size:14px}#nav svg{width:28px;height:28px}#sheet{max-height:94%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -76,7 +94,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <div id="sign"><b id="fname"></b><div><span id="lv"></span><span id="bar"><i></i></span></div></div>
   <div id="money"><span><svg class="i" data-i="coin"></svg><em id="co" style="font-style:normal"></em></span><span><svg class="i" data-i="star"></svg><em id="st" style="font-style:normal"></em></span></div>
 </div>
-<div id="hint" hidden></div>
+<div id="tour" hidden></div>
+<div id="seed" hidden></div>
+<div id="grain" hidden></div>
 <nav id="nav">
   <button id="bO"><svg data-i="truck"></svg>Aufträge<span id="dot" hidden></span></button>
   <button id="bS"><svg data-i="shop"></svg>Laden</button>
@@ -191,6 +211,7 @@ const IC = {
   kaese:'<path d="M4 25L34 9c6 1 10 7 10 16z" fill="#ffe174"/><path d="M4 25h40v16H4z" fill="#ffc72e"/><circle cx="14" cy="33" r="4" fill="#e39f0e"/><circle cx="28" cy="31" r="3" fill="#e39f0e"/><circle cx="36" cy="37" r="3.5" fill="#e39f0e"/>',
   saft:'<path d="M30 3l-4 18" stroke="#d9483b" stroke-width="4" stroke-linecap="round"/><path d="M10 12h28l-4 32H14z" fill="#e4f5fb" stroke="#9dbdd0" stroke-width="2"/><path d="M12 19h24l-3 23H15z" fill="#ff8a24"/><circle cx="36" cy="13" r="7" fill="#ffb05e" stroke="#d9640c" stroke-width="2"/>',
   marmelade:'<path d="M10 14h28v26a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#c9263a"/><path d="M8 5h32v9H8z" fill="#f6ead0"/><path d="M8 5h6v9H8zM20 5h6v9h-6zM32 5h6v9h-6z" fill="#e88" /><path d="M14 22h20v13H14z" fill="#fff6dc"/><path d="M24 33c-5-3-5-8 0-7 5-1 5 4 0 7z" fill="#e5383b"/>',
+  erna:'<circle cx="24" cy="24" r="23" fill="#bfe3a0"/><circle cx="24" cy="7" r="6" fill="#d9d6d2"/><path d="M6 47c0-11 8-15 18-15s18 4 18 15z" fill="#8a5bb8"/><path d="M15 34l9 8 9-8 3 3-12 10-12-10z" fill="#fff"/><circle cx="24" cy="23" r="12" fill="#ffdcbc"/><path d="M11 22c0-15 26-15 26 0-4-6-8-8-13-8s-9 2-13 8z" fill="#e9e6e2"/><g fill="none" stroke="#6b3c20" stroke-width="1.5"><circle cx="19" cy="23" r="4"/><circle cx="29" cy="23" r="4"/><path d="M23 23h2M20 30c2 2.500 6 2.500 8 0" stroke-linecap="round"/></g><circle cx="19" cy="23" r="1.300" fill="#3a2312"/><circle cx="29" cy="23" r="1.300" fill="#3a2312"/><circle cx="15" cy="28" r="2" fill="#ffb3a0"/><circle cx="33" cy="28" r="2" fill="#ffb3a0"/>',
   clock:'<circle cx="24" cy="24" r="19" fill="#fff" stroke="#8a5230" stroke-width="4"/><path d="M24 13v11l8 5" stroke="#8a5230" stroke-width="4" fill="none" stroke-linecap="round"/>',
   check:'<circle cx="24" cy="24" r="20" fill="#4f9a34"/><path d="M14 25l7 7 14-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 };
@@ -204,7 +225,7 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{weizen:4}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}};
+  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{weizen:4}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, ver:2};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
   add('haus',1,1); add('brett',3,5); add('baeckerei',6,2); add('huehner',1,6,{c:2});
   for (let x=5;x<8;x++) for (let y=6;y<8;y++) add('feld',x,y,{crop:'weizen',t:now()-20000});
@@ -214,6 +235,7 @@ function fresh() {
 }
 // Alte Spielstände anpassen: Der frühere Stall wird zum Baumhaus (gleiche Größe, gleicher Platz)
 function migrate(s) {
+  if (s.farm && !('tour' in s)) { s.tour = -1; s.ver = 1; }     // wer schon spielt, bekommt statt der Führung die Neuigkeiten
   s.things.forEach(t => { if (t.k==='stall') t.k = 'baumhaus'; });
   if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
   if (s.story===1 && Array.isArray(s.orders)) s.orders = s.orders.map(o => o && o.story && o.who!==STORIES[1].steps[0].who ? null : o);
@@ -231,6 +253,7 @@ const has = need => Object.entries(need).every(([k,n]) => (S.inv[k]||0) >= n);
 const take = need => { for (const k in need) S.inv[k] -= need[k]; };
 const owns = k => S.things.some(t => t.k === k);
 const canMake = k => ITEMS[k].lv <= level() && (ITEMS[k].crop || owns(ITEMS[k].at) && Object.keys(ITEMS[k].in).every(canMake));
+const clock = s => { s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const secs = s => { s = Math.max(1, Math.ceil(s)); return s < 60 ? s+' Sek.' : Math.floor(s/60)+' Min.'+(s%60 ? ' '+s%60+' Sek.' : ''); };
 
 /* ----- Aufträge ----- */
@@ -280,17 +303,34 @@ function box(g,x,y,w,d,z,h,col) { L(g,x,x+w,y+d,z,z+h,col); R(g,x+w,y,y+d,z,z+h,
 function el(g,x,y,rx,ry,col,rot=0) { g.beginPath(); g.ellipse(x,y,rx,ry,rot,0,7); g.fillStyle = col; g.fill(); }
 function line(g,a,b,w,col) { g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = col; g.stroke(); }
 const shadow = (g,x,y,rx) => el(g,x,y,rx,rx/2,'rgba(40,70,15,.25)');
-function gable(g,x,y,w,d,z,r,col,wall,o=.16) {          // Satteldach, First entlang x
-  const m = y+d/2;
-  poly(g,[P(x-o,y-o,z-5),P(x+w+o,y-o,z-5),P(x+w+o,m,z+r),P(x-o,m,z+r)],shade(col,-.3));
-  poly(g,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,m,z+r-5)],shade(wall,-.16));
-  poly(g,[P(x-o,y+d+o,z-5),P(x+w+o,y+d+o,z-5),P(x+w+o,m,z+r),P(x-o,m,z+r)],col);
-  for (let i=1;i<5;i++) { const t=i/5, yy=y+d+o+(m-y-d-o)*t, zz=z-5+(r+5)*t; line(g,P(x-o,yy,zz),P(x+w+o,yy,zz),1.5,shade(col,-.14)); }
-  line(g,P(x+w+o,y+d+o,z-5),P(x+w+o,m,z+r),4,'#fff7e6'); line(g,P(x+w+o,y+.1,z+2),P(x+w+o,m,z+r),4,'#e9dcc2');
-  line(g,P(x-o,m,z+r),P(x+w+o,m,z+r),4,shade(col,.25));
+const BEAM = '#6a3f26';                                   // Farbe der Fachwerkbalken
+function tiles(g,x0,x1,ya,za,yb,zb,col,n=6) {            // Dachziegel in versetzten Reihen
+  poly(g,[P(x0,ya,za),P(x1,ya,za),P(x1,yb,zb),P(x0,yb,zb)],col);
+  const at2=t => [ya+(yb-ya)*t, za+(zb-za)*t], m=Math.round((x1-x0)*7);
+  for (let i=0;i<n;i++) { const [y,z]=at2(i/n), [y2,z2]=at2((i+1)/n); if (i) line(g,P(x0,y,z),P(x1,y,z),1.5,shade(col,-.2)); for (let j=0;j<m;j++) { const x=x0+(j+(i%2 ? .5 : 1))*(x1-x0)/m; if (x<x1-.02) line(g,P(x,y+(y2-y)*.15,z+(z2-z)*.15),P(x,y2,z2),1,shade(col,-.13)); } }
 }
-const winL = (g,x,y,z,s=.34) => { L(g,x-.05,x+s+.05,y,z-3,z+21,'#fff7e6'); L(g,x,x+s,y,z,z+18,'#8fd0ee'); L(g,x,x+s*.45,y,z+9,z+18,'#c9ecfb'); L(g,x-.08,x+s+.08,y,z-5,z-2,'#8a5230'); };
-const winR = (g,x,y,z,s=.34) => { R(g,x,y-.05,y+s+.05,z-3,z+21,'#f0e4cb'); R(g,x,y,y+s,z,z+18,'#7cc0e0'); R(g,x,y,y+s*.45,z+9,z+18,'#b5e0f3'); };
+function gable(g,x,y,w,d,z,r,col,wall,o=.16,tim=0) {      // steiles Satteldach, First entlang x
+  const m = y+d/2, X=x+w;
+  poly(g,[P(x-o,y-.02,z),P(X+o,y-.02,z),P(X+o,m,z+r),P(x-o,m,z+r)],shade(col,-.3));
+  poly(g,[P(X,y,z),P(X,y+d,z),P(X,m,z+r-5)],shade(wall,-.14));
+  if (tim) { const k=shade(BEAM,-.12), h=r-5; line(g,P(X,y+.04,z+1),P(X,y+d-.04,z+1),3.4,k); line(g,P(X,y+d*.25,z+h*.5),P(X,y+d*.75,z+h*.5),3,k); line(g,P(X,m,z+h*.5),P(X,m,z+h-3),3,k); line(g,P(X,y+d*.25,z+h*.48),P(X,y+d*.36,z),2.8,k); line(g,P(X,y+d*.75,z+h*.48),P(X,y+d*.64,z),2.8,k); }
+  tiles(g,x-o,X+o,y+d+o,z-6,m,z+r,col);
+  line(g,P(X+o,y+d+o,z-6),P(X+o,m,z+r),4,BEAM); line(g,P(X+o,y+.06,z+3),P(X+o,m,z+r),4,shade(BEAM,-.2));
+  line(g,P(x-o,m,z+r),P(X+o,m,z+r),4.5,shade(col,.18));
+}
+function sockel(g,x,y,w,d,h=7) { box(g,x-.04,y-.04,w+.08,d+.08,0,h,'#b3a896'); for (let i=0;i<w*4;i++) line(g,P(x+i/4+.08,y+d+.04,1),P(x+i/4+.08,y+d+.04,h-1),1.2,'#8f8573'); for (let i=0;i<d*4;i++) line(g,P(x+w+.04,y+i/4+.08,1),P(x+w+.04,y+i/4+.08,h-1),1.2,'#7d7464'); }
+function fachwerk(g,x,y,w,d,z,h,nl,nr) {                  // Balken auf linker und rechter Wand
+  const Y=y+d, X=x+w, k=shade(BEAM,-.12), t=z+h;
+  for (const q of [z+1.5,z+h*.52,t-1.5]) { line(g,P(x,Y,q),P(X,Y,q),3,BEAM); line(g,P(X,y,q),P(X,Y,q),3,k); }
+  for (let i=0;i<=nl;i++) line(g,P(x+w*i/nl,Y,z),P(x+w*i/nl,Y,t),3.2,BEAM);
+  for (let i=0;i<=nr;i++) line(g,P(X,y+d*i/nr,z),P(X,y+d*i/nr,t),3.2,k);
+  line(g,P(x,Y,z+h*.52),P(x+w/nl,Y,z),2.8,BEAM); line(g,P(X,Y,z),P(X-w/nl,Y,z+h*.52),2.8,BEAM);
+  line(g,P(X,y,z),P(X,y+d/nr,z+h*.52),2.8,k); line(g,P(X,Y,z),P(X,Y-d/nr,z+h*.52),2.8,k);
+}
+// Sprossenfenster mit Fensterläden und Blumenkasten
+const winL = (g,x,y,z,s=.28,lad='#4b7f52') => { if (lad) { L(g,x-.15,x-.02,y,z-1,z+19,lad); L(g,x+s+.02,x+s+.15,y,z-1,z+19,lad); } L(g,x-.03,x+s+.03,y,z-2,z+20,'#fffaf0'); L(g,x,x+s,y,z,z+18,'#8fd0ee'); line(g,P(x+s/2,y,z),P(x+s/2,y,z+18),1.8,'#fffaf0'); line(g,P(x,y,z+10),P(x+s,y,z+10),1.8,'#fffaf0'); if (lad) kasten(g,t => P(x-.04+(s+.08)*t,y+.05,z-2)); };
+const winR = (g,x,y,z,s=.28,lad='#4b7f52') => { const k=lad&&shade(lad,-.18); if (lad) { R(g,x,y-.15,y-.02,z-1,z+19,k); R(g,x,y+s+.02,y+s+.15,z-1,z+19,k); } R(g,x,y-.03,y+s+.03,z-2,z+20,'#efe5d0'); R(g,x,y,y+s,z,z+18,'#7cc0e0'); line(g,P(x,y+s/2,z),P(x,y+s/2,z+18),1.8,'#efe5d0'); line(g,P(x,y,z+10),P(x,y+s,z+10),1.8,'#efe5d0'); if (lad) kasten(g,t => P(x+.05,y-.04+(s+.08)*t,z-2)); };
+function kasten(g,f) { const a=f(0), b=f(1); line(g,[a[0],a[1]+2],[b[0],b[1]+2],4.5,'#8a5230'); for (let i=0;i<5;i++) { const q=f(i/4); el(g,q[0],q[1]-2,2.6,2.4,'#4f9a3a'); el(g,q[0],q[1]-4,2.3,2.1,i%2 ? '#ff7d8c' : '#e5383b'); } }
 const flowers = (g,pts,c) => pts.forEach(([x,y],i) => { el(g,x,y,4.2,3.6,i%3==1 ? '#fff' : c); el(g,x,y,1.6,1.5,'#ffd33c'); });
 const blob = (g,x,y,r,col) => { el(g,x,y,r,r*.92,shade(col,-.2)); el(g,x-r*.1,y-r*.14,r*.88,r*.78,col); el(g,x-r*.32,y-r*.4,r*.42,r*.32,shade(col,.22)); };
 const rail = (g,x0,y0,x1,y1,col) => { for (const z of [6,13]) line(g,P(x0,y0,z),P(x1,y1,z),3.4,col); };
@@ -299,22 +339,22 @@ function tree(g,fruit,leaf='#4f9a3a') { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,2
 function firtree(g) { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,23); line(g,[cx,cy],[cx,cy-14],8,'#7a4a2a'); [[0,24,30],[-16,20,28],[-32,15,28]].forEach(([dy,w,h]) => { const b=cy-10+dy; poly(g,[[cx-w,b],[cx+w,b],[cx,b-h]],'#2f7a48'); poly(g,[[cx-w,b],[cx-w*.1,b+4],[cx,b-h]],'#43945a'); el(g,cx,b,w,5,'#2f7a48'); }); }
 
 const DRAW = {
-  haus(g,c) { box(g,.3,.3,2.3,2.1,0,5,'#b9a88e'); const W='#fbe7bd'; box(g,.35,.35,2.2,2,5,46,W); gable(g,.35,.35,2.2,2,51,46,COLORS[c],W);
-    box(g,.75,.7,.28,.28,70,38,'#b5573f');
-    L(g,1.2,1.65,2.35,5,39,'#fff7e6'); L(g,1.25,1.6,2.35,5,36,COLORS[c]); el(g,...P(1.53,2.35,19),2,2,'#ffd33c');
-    winL(g,.58,2.35,19); winL(g,1.98,2.35,19); winR(g,2.55,.65,19); winR(g,2.55,1.55,19); winR(g,2.55,1.2,58,.28);
-    box(g,1.1,2.35,.65,.3,0,4,'#c9b797'); for (const a of [.5,1.95]) flowers(g,[0,.14,.28,.42].map(d => { const p=P(a+d,2.5,7); return p; }),'#ff7aa2'); },
+  haus(g,c) { const W='#fdf3dc'; sockel(g,.35,.35,2.2,2,8); box(g,.35,.35,2.2,2,8,44,W); fachwerk(g,.35,.35,2.2,2,8,44,6,5); gable(g,.35,.35,2.2,2,52,62,COLORS[c],W,.17,1);
+    box(g,.8,.95,.26,.26,82,30,'#a9593f'); box(g,.77,.92,.32,.32,110,4,'#8f8573');
+    L(g,1.24,1.68,2.35,6,40,BEAM); L(g,1.29,1.63,2.35,7,36,'#3f7a5a'); L(g,1.35,1.57,2.35,23,33,'#8fd0ee'); line(g,P(1.46,2.35,23),P(1.46,2.35,33),1.6,'#3f7a5a'); el(g,...P(1.58,2.35,18),1.8,1.8,'#ffd33c');
+    winL(g,.68,2.35,22); winL(g,1.98,2.35,22); winR(g,2.55,.78,22); winR(g,2.55,1.62,22); winR(g,2.55,1.22,59,.26);
+    box(g,1.16,2.36,.6,.26,0,4,'#c9c0ae'); const t=P(2.72,1.35,114); line(g,t,[t[0],t[1]-11],2,'#3d4650'); line(g,[t[0]-8,t[1]-9],[t[0]+8,t[1]-9],2,'#3d4650'); poly(g,[[t[0]-3,t[1]-11],[t[0]+6,t[1]-11],[t[0]+4,t[1]-17],[t[0]-1,t[1]-14],[t[0]-5,t[1]-17]],'#d9a62c'); },
   brett(g) { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,24); line(g,P(.2,.5),P(.2,.5,46),6,'#7a4a2a'); line(g,P(.85,.5),P(.85,.5,46),6,'#7a4a2a'); L(g,.08,.98,.52,14,46,'#a5683a'); L(g,.13,.93,.53,17,43,'#d9a566'); L(g,.2,.42,.54,24,39,'#fff'); L(g,.5,.68,.54,20,36,'#ffe98a'); L(g,.74,.9,.54,25,40,'#ffc4d6'); poly(g,[P(0,.6,46),P(1.06,.6,46),P(1.06,.4,56),P(0,.4,56)],'#d9483b'); },
   feld(g) { flat(g,.03,.03,.94,.94,'#6e4022'); flat(g,.07,.07,.86,.86,'#96603a'); for (let i=0;i<4;i++) flat(g,.1,.13+i*.21,.8,.09,'#7b4a29'); },
   huehner(g,c) { flat(g,.04,.04,1.92,1.92,'#e3c67e'); [[.5,1.5],[1.3,1.6],[1.6,.9],[1,1.1],[.7,1.1]].forEach(([x,y]) => el(g,...P(x,y),7,3,'#f1db9f')); rail(g,.06,.06,1.94,.06,'#c48b52'); rail(g,.06,.06,.06,1.94,'#c48b52');
-    const W='#e6a765'; box(g,.25,.2,.85,.7,8,24,W); gable(g,.25,.2,.85,.7,32,20,COLORS[c],W,.1); el(g,...P(.62,.9,18),7,8,'#5a3219'); poly(g,[P(.5,.9,9),P(.75,.9,9),P(.75,1.3,0),P(.5,1.3,0)],'#a5683a'); },
+    const W='#fbe9c8'; box(g,.25,.2,.85,.7,8,24,W); fachwerk(g,.25,.2,.85,.7,8,24,3,2); gable(g,.25,.2,.85,.7,32,26,COLORS[c],W,.1,1); el(g,...P(.62,.9,18),7,8,'#5a3219'); poly(g,[P(.5,.9,9),P(.75,.9,9),P(.75,1.3,0),P(.5,1.3,0)],'#a5683a'); },
   huehnerF(g) { rail(g,1.94,.06,1.94,1.94,'#c48b52'); rail(g,.06,1.94,1.94,1.94,'#c48b52'); [[.06,1.94],[1,1.94],[1.94,1.94],[1.94,1],[1.94,.06]].forEach(p => post(g,p[0],p[1],'#d39a60')); },
   kuehe(g) { flat(g,.04,.04,2.92,1.92,'#6fb13e'); [[.5,.6],[1.4,.4],[2.4,1.3],[1.1,1.6],[2.6,.5],[.4,1.5]].forEach(([x,y]) => { const [a,b]=P(x,y); line(g,[a,b],[a-3,b-6],2,'#9ad25f'); line(g,[a,b],[a+3,b-6],2,'#9ad25f'); });
-    rail(g,.06,.06,2.94,.06,'#f2ead8'); rail(g,.06,.06,.06,1.94,'#f2ead8'); [[.06,.06],[1,.06],[2,.06],[.06,1]].forEach(p => post(g,p[0],p[1],'#fffaf0')); box(g,2.3,.25,.5,.3,0,10,'#a5683a'); flat(g,2.35,.29,.4,.22,'#7fc4e8',10); },
-  kueheF(g) { rail(g,2.94,.06,2.94,1.94,'#f2ead8'); rail(g,.06,1.94,2.94,1.94,'#f2ead8'); [[.06,1.94],[1,1.94],[2,1.94],[2.94,1.94],[2.94,1],[2.94,.06]].forEach(p => post(g,p[0],p[1],'#fffaf0')); },
-  baeckerei(g,c) { const W='#f6cf9a'; box(g,.18,.18,1.6,1.5,0,38,W); gable(g,.18,.18,1.6,1.5,38,34,COLORS[c],W); box(g,.5,.4,.26,.26,55,36,'#b5573f'); shopfront(g,c,'brot'); },
-  molkerei(g,c) { const W='#f3f7fa'; box(g,.18,.3,1.35,1.38,0,38,W); gable(g,.18,.3,1.35,1.38,38,30,COLORS[c],W); shopfront(g,c,'milch',1.53); const [a,b]=P(1.72,.45); el(g,a,b,13,6.5,'#8ca3b3'); g.fillStyle='#c6d5df'; g.fillRect(a-13,b-62,26,62); g.fillStyle='#e7eff4'; g.fillRect(a-9,b-62,7,62); g.fillStyle='#9fb4c2'; g.fillRect(a+6,b-62,7,62); el(g,a,b,13,6.5,'rgba(0,0,0,0)'); el(g,a,b-62,13,11,COLORS[c]); },
-  kueche(g,c) { const W='#ffe08f'; box(g,.18,.18,1.6,1.5,0,38,W); gable(g,.18,.18,1.6,1.5,38,34,COLORS[c],W); shopfront(g,c,'saft'); },
+    rail(g,.06,.06,2.94,.06,'#b98a5a'); rail(g,.06,.06,.06,1.94,'#b98a5a'); [[.06,.06],[1,.06],[2,.06],[.06,1]].forEach(p => post(g,p[0],p[1],'#c99a68')); box(g,2.3,.25,.5,.3,0,10,'#a5683a'); flat(g,2.35,.29,.4,.22,'#7fc4e8',10); },
+  kueheF(g) { rail(g,2.94,.06,2.94,1.94,'#b98a5a'); rail(g,.06,1.94,2.94,1.94,'#b98a5a'); [[.06,1.94],[1,1.94],[2,1.94],[2.94,1.94],[2.94,1],[2.94,.06]].forEach(p => post(g,p[0],p[1],'#c99a68')); },
+  baeckerei(g,c) { laden(g,c,'#fbe3b3','brot'); box(g,.5,.62,.26,.26,60,34,'#a9593f'); box(g,.47,.59,.32,.32,92,4,'#8f8573'); const [x,y]=P(1.42,1.93); el(g,x,y,12,6,'rgba(40,70,15,.25)'); poly(g,[[x-10,y-9],[x+10,y-9],[x+8,y],[x-8,y]],'#b9823f'); [[-5,-10],[5,-10],[0,-13]].forEach(([a,b]) => el(g,x+a,y+b,5,3.4,'#d98b3a')); },
+  molkerei(g,c) { laden(g,c,'#fbfaf5','milch'); for (const q of [1.3,1.56]) { const [x,y]=P(q,1.93); el(g,x,y,7,3.5,'#8ca3b3'); g.fillStyle='#b9c9d3'; g.fillRect(x-7,y-15,14,15); g.fillStyle='#dfe9ef'; g.fillRect(x-5,y-15,4,15); el(g,x,y-15,7,3.5,'#cfdce4'); g.fillStyle='#a5b8c4'; g.fillRect(x-4,y-20,8,5); el(g,x,y-20,5,2.5,'#e7eff4'); } },
+  kueche(g,c) { laden(g,c,'#fddfb4','saft'); const [x,y]=P(1.42,1.93); el(g,x,y,14,6,'rgba(40,70,15,.25)'); poly(g,[[x-12,y-10],[x+12,y-10],[x+12,y],[x-12,y]],'#b9823f'); line(g,[x-12,y-5],[x+12,y-5],1.5,'#8a5a28'); [-8,-3,3,8].forEach((a,i) => el(g,x+a,y-11,4,4,i%2 ? '#e5383b' : '#ff8a24')); },
   weg(g) { flat(g,0,0,1,1,'#a9a08e'); [[.06,.06,.4,.38],[.52,.06,.42,.24],[.06,.5,.26,.44],[.52,.36,.42,.3],[.38,.5,.1,.16],[.38,.72,.56,.22]].forEach(q => flat(g,...q,shade('#cfc7b6',(q[0]+q[1])%.3-.05))); },
   sandweg(g) { flat(g,0,0,1,1,'#dcbf85'); [[.3,.3],[.7,.5],[.4,.75],[.8,.85]].forEach(([x,y]) => el(g,...P(x,y),3,1.6,'#c5a365')); },
   blumen(g,c) { flat(g,.08,.08,.84,.84,'#7b4a29'); flat(g,.12,.12,.76,.76,'#5b9a3c'); const a=[]; for (let y=0;y<3;y++) for (let x=0;x<3;x++) { const p=P(.24+x*.26,.24+y*.26); line(g,p,[p[0],p[1]-7],2,'#3f7d2a'); a.push([p[0],p[1]-9]); } flowers(g,a,c==4 ? '#ff7aa2' : COLORS[c]); },
@@ -336,10 +376,11 @@ const DRAW = {
     blob(g,x-44,y-44,13,'#57a541'); blob(g,x+47,y-42,12,'#57a541'); },
   zelt(g,c) { const k=COLORS[c], [x,y]=P(1.5,1.5); shadow(g,x,y+6,92); flat(g,.25,.25,2.5,2.5,'#d9b77a'); for (let i=0;i<5;i++) { L(g,.3+i*.48,.3+(i+1)*.48,2.7,0,34,i%2 ? '#fff' : k); R(g,2.7,.3+i*.48,.3+(i+1)*.48,0,34,i%2 ? '#e6e0d4' : shade(k,-.16)); } L(g,1.2,1.8,2.71,0,30,'#6b3c20'); const t=P(1.5,1.5,92); for (let i=0;i<5;i++) { poly(g,[P(.15+i*.54,2.85,32),P(.15+(i+1)*.54,2.85,32),t],i%2 ? '#fff' : k); poly(g,[P(2.85,.15+i*.54,32),P(2.85,.15+(i+1)*.54,32),t],i%2 ? '#e6e0d4' : shade(k,-.16)); } line(g,t,[t[0],t[1]-20],3,'#7a4a2a'); poly(g,[[t[0],t[1]-20],[t[0]+20,t[1]-14],[t[0],t[1]-8]],'#ffd33c'); },
 };
-function shopfront(g,c,sym,X=1.78) { const Y=1.68, e=X-.18;
-  L(g,.3,.66,Y,0,27,'#8a5230'); L(g,.35,.61,Y,13,24,'#8fd0ee'); L(g,.8,.8+e*.5,Y,9,27,'#fff7e6'); L(g,.84,.76+e*.5,Y,11,25,'#8fd0ee');
-  for (let i=0;i<6;i++) { const a=.24+i*(e-.1)/6, b=a+(e-.1)/6; poly(g,[P(a,Y,34),P(b,Y,34),P(b,Y+.24,26),P(a,Y+.24,26)],i%2 ? '#fff' : COLORS[c]); }
-  const [x,y]=P(X,.93,40); el(g,x+2,y,15,16,'#fff7e6'); el(g,x+2,y,12.5,13.5,'#fbe7bd'); signs.push([sym,x-8,y-10,20]); }
+function laden(g,c,W,sym) { const Y=1.68, X=1.78;          // gemeinsames Fachwerkhaus für die Betriebe
+  sockel(g,.18,.28,1.6,1.4,7); box(g,.18,.28,1.6,1.4,7,36,W); fachwerk(g,.18,.28,1.6,1.4,7,36,5,4); gable(g,.18,.28,1.6,1.4,43,48,COLORS[c],W,.15,1);
+  L(g,.34,.68,Y,6,32,BEAM); L(g,.38,.64,Y,7,29,'#9a6238'); line(g,P(.51,Y,7),P(.51,Y,29),1.4,BEAM); winL(g,.98,Y,14,.44);
+  winR(g,X,1.16,14,.26);
+  const [x,y]=P(X,.72,34); line(g,[x+1,y-17],[x+18,y-9],2.6,'#3d4650'); line(g,[x+15,y-10],[x+15,y-3],1.6,'#3d4650'); el(g,x+15,y+10,14.5,14.5,'#5a3219'); el(g,x+15,y+10,12.5,12.5,'#fff3d2'); signs.push([sym,x+5.5,y+.5,19]); }
 let signs = [];   // Schild-Symbole werden nach dem Laden der Bilder gezeichnet
 
 // Zaun verbindet sich automatisch mit Nachbarn
@@ -418,7 +459,17 @@ const floats = [];   // „+2“-Anzeigen
 const pop = (x,y,k,n,i=0) => floats.push({x,y,k,n,t:now()+i*130});
 
 function bubble(x,y,k,T) { const b=Math.sin(T/350+x)*3; el(ctx,x,y+b+2,19,19,'rgba(60,40,10,.25)'); poly(ctx,[[x-7,y+b+13],[x+7,y+b+13],[x,y+b+26]],'#fff6dc'); el(ctx,x,y+b,18,18,'#fff6dc'); if (IMG[k].complete) ctx.drawImage(IMG[k],x-13,y+b-13,26,26); }
-function meter(x,y,f) { ctx.fillStyle='#6b3c20'; ctx.fillRect(x-20,y-4,40,8); ctx.fillStyle='#ffc933'; ctx.fillRect(x-18,y-2,36*Math.min(1,f),4); }
+function pill(x,y,txt,f) {          // kleine Uhr mit Restzeit und Balken
+  const g=ctx, w=52; g.fillStyle='#6b3c20'; g.beginPath(); g.roundRect ? g.roundRect(x-w/2,y-13,w,26,9) : g.rect(x-w/2,y-13,w,26); g.fill();
+  g.font='800 16px Baloo,sans-serif'; g.textAlign='center'; g.fillStyle='#fff'; g.fillText(txt,x,y+3); g.textAlign='left';
+  g.fillStyle='#3f2212'; g.fillRect(x-20,y+6,40,4); g.fillStyle='#ffc933'; g.fillRect(x-20,y+6,40*Math.max(0,Math.min(1,f)),4); }
+function wish(x,y,k,n,T) {          // Tiere zeigen, was sie fressen möchten
+  const b=Math.sin(T/450+x)*2, ok=(S.inv[k]||0)>=n, g=ctx; g.fillStyle=ok ? '#fff6dc' : '#f3d3cb'; g.beginPath(); g.roundRect ? g.roundRect(x-29,y+b-15,58,30,12) : g.rect(x-29,y+b-15,58,30); g.fill(); poly(g,[[x-6,y+b+14],[x+6,y+b+14],[x,y+b+23]],g.fillStyle);
+  if (IMG[k].complete) g.drawImage(IMG[k],x-25,y+b-12,24,24); g.font='800 18px Baloo,sans-serif'; g.fillStyle=ok ? '#4a2b17' : '#b3261e'; g.fillText(n+'×',x+1,y+b+6); }
+const isAnimal = t => t.k==='huehner'||t.k==='kuehe';
+const fodder = t => Object.entries(ITEMS[t.k==='huehner' ? 'ei' : 'milch'].in)[0];
+function bed(t) { const seen=new Set([t]), todo=[t]; while (todo.length) { const f=todo.pop(); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const o=at(f.x+a,f.y+b); if (o&&o.k==='feld'&&!seen.has(o)) { seen.add(o); todo.push(o); } } } return [...seen]; }
+function beds(T) { const done=new Set(), out=[]; for (const t of order) { if (t.k!=='feld'||done.has(t)) continue; const all=bed(t), by={}; all.forEach(f => { done.add(f); if (f.crop&&T-f.t<ITEMS[f.crop].t*1000) (by[f.crop]=by[f.crop]||[]).push(f); }); for (const k in by) { const l=by[k], n=l.length, rest=Math.max(...l.map(f => ITEMS[k].t-(T-f.t)/1000)); out.push([l.reduce((a,f) => a+f.x,0)/n+.5, l.reduce((a,f) => a+f.y,0)/n+.5, rest, 1-rest/ITEMS[k].t]); } } return out; }
 function drawThing(t,T) {
   const g=ctx, [x,y]=P(t.x,t.y), c=t.c||0;
   if (t.k==='zaun'||t.k==='wzaun') { const q=(a,b) => { const o=at(t.x+a,t.y+b); return o&&o.k===t.k; }, m=(q(-1,0)?1:0)|(q(0,-1)?2:0)|(q(1,0)?4:0)|(q(0,1)?8:0); blit(g,sprite(t.k+'#'+m,G=>fence(G,t.k,m),1,1,42,20),x,y); return; }
@@ -428,7 +479,7 @@ function drawThing(t,T) {
   if (t.k==='huehner') { [['#fff8ea',0],['#d98c45',2],['#fff8ea',4.3],['#8f5a34',5.4]].forEach(([k,o],i) => { const w=T/2600+o, px=t.x+1.15+Math.sin(w*.7+i)*.5, py=t.y+1.42+Math.cos(w*.5+i*2)*.28, p=P(px,py); blit(g,small('hen'+k,G=>chicken(G,k)),p[0],p[1]-Math.abs(Math.sin(w*5))*1.6,Math.cos(w*.7+i)<0); }); blit(g,sprite('huehnerF',DRAW.huehnerF,2,2,40,20),x,y); }
   if (t.k==='kuehe') { [['#4a3a33',.85,.75,0],['#b5703c',1.75,1.3,1]].forEach(([k,a,b,f],i) => { const p=P(t.x+a+Math.sin(T/5000+i*3)*.2,t.y+b); blit(g,small('cow'+k,G=>cow(G,k)),p[0],p[1]+Math.sin(T/700+i)*.8,f); }); blit(g,sprite('kueheF',DRAW.kueheF,3,2,40,20),x,y); }
   if (t.k==='muehle') { const [a,b]=P(t.x+1,t.y+1); g.save(); g.translate(a,b-70); g.rotate(T/1800); for (let i=0;i<4;i++) { g.rotate(Math.PI/2); line(g,[0,0],[0,-44],3,'#7a4a2a'); g.fillStyle='#fffaf0'; g.fillRect(1,-43,11,32); g.strokeStyle='#c9b797'; g.lineWidth=1; g.strokeRect(1,-43,11,32); } g.restore(); el(g,a,b-70,4,4,'#5a3219'); }
-  if ((t.k==='haus'||t.k==='baeckerei'&&busy(t,T))) { const [a,b]=t.k==='haus' ? P(t.x+.89,t.y+.84,112) : P(t.x+.63,t.y+.53,95); for (let i=0;i<3;i++) { const f=(T/2600+i/3)%1; el(g,a+Math.sin(f*5+i)*5,b-f*34,4+f*7,4+f*6,`rgba(255,255,255,${.65*(1-f)})`); } }
+  if ((t.k==='haus'||t.k==='baeckerei'&&busy(t,T))) { const [a,b]=t.k==='haus' ? P(t.x+.93,t.y+1.08,116) : P(t.x+.63,t.y+.75,97); for (let i=0;i<3;i++) { const f=(T/2600+i/3)%1; el(g,a+Math.sin(f*5+i)*5,b-f*34,4+f*7,4+f*6,`rgba(255,255,255,${.65*(1-f)})`); } }
 }
 const busy = (t,T) => t.q&&t.q.some(j => T>=j.s&&T<j.e);
 function readyKey(t,T) { if (t.k==='brett') return S.orders.some(o => o&&has(o.need)) ? 'check' : null; if (t.q&&t.q.length&&T>=t.q[0].e) return t.q[0].k; return null; }
@@ -448,15 +499,18 @@ function frame(ts) {
   // Lieferwagen
   { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,N+.7)); }
   // Blasen
-  if (!mode) for (const t of order) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h+18); if (k) bubble(x,y,k,AT); else if (t.q&&t.q.length&&T>=t.q[0].s) meter(x,y+12,(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); }
+  if (!mode) for (const t of order) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h+18); if (k) bubble(x,y,k,AT); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
+  if (!mode) for (const [a,b,rest,f] of beds(T)) pill(...P(a,b,30),clock(rest),f);
+  if (seedAt) bed(seedAt).forEach(f => { if (!f.crop) flat(g,f.x+.04,f.y+.04,.92,.92,'rgba(255,240,120,.45)'); });
+  { const q=tourTarget(); if (q&&$('veil').hidden&&!seedAt) { const [x,y]=P(q[0],q[1],q[2]), b=Math.abs(Math.sin(AT/280))*12; poly(g,[[x-10,y-52-b],[x+10,y-52-b],[x+10,y-32-b],[x+22,y-32-b],[x,y-8-b],[x-22,y-32-b],[x-10,y-32-b]],'#fff'); poly(g,[[x-7,y-49-b],[x+7,y-49-b],[x+7,y-29-b],[x+14,y-29-b],[x,y-13-b],[x-14,y-29-b],[x-7,y-29-b]],'#d8413f'); } }
   // Auswahl und Vorschau
   if (mode&&mode.sel) { const t=mode.sel, ok=!mode.drag||free(t.k,mode.gx,mode.gy,t), X=mode.drag?mode.gx:t.x, Y=mode.drag?mode.gy:t.y; flat(g,X,Y,t.w,t.d,ok?'rgba(255,240,120,.5)':'rgba(230,40,40,.55)'); if (mode.drag) { const s=[t.x,t.y]; t.x=X; t.y=Y; g.globalAlpha=.85; drawThing(t,T); g.globalAlpha=1; [t.x,t.y]=s; } }
   if (mode&&mode.ghost) { const [X,Y]=mode.ghost, T2=THINGS[mode.k]; flat(g,X,Y,T2.w,T2.d,free(mode.k,X,Y)?'rgba(255,240,120,.55)':'rgba(230,40,40,.55)'); g.globalAlpha=.8; blit(g,thingSprite(mode.k),...P(X,Y)); g.globalAlpha=1; }
-  for (let i=floats.length-1;i>=0;i--) { const f=floats[i], a=(T-f.t)/1100; if (a>1) { floats.splice(i,1); continue; } if (a<0) continue; const [x,y]=P(f.x,f.y,24+a*46); g.globalAlpha=a>.6?(1-a)/.4:1; if (IMG[f.k].complete) g.drawImage(IMG[f.k],x-22,y-13,26,26); g.font='800 19px Baloo,sans-serif'; g.lineWidth=5; g.lineJoin='round'; g.strokeStyle='#4a2b17'; g.strokeText('+'+f.n,x+6,y+7); g.fillStyle='#fff'; g.fillText('+'+f.n,x+6,y+7); g.globalAlpha=1; }
+  for (let i=floats.length-1;i>=0;i--) { const f=floats[i], a=(T-f.t)/1100; if (a>1) { floats.splice(i,1); continue; } if (a<0) continue; const [x,y]=P(f.x,f.y,24+a*46); g.globalAlpha=a>.6?(1-a)/.4:1; if (IMG[f.k].complete) g.drawImage(IMG[f.k],x-22,y-13,26,26); g.font='800 19px Baloo,sans-serif'; g.lineWidth=5; g.lineJoin='round'; g.strokeStyle='#4a2b17'; const tx=(f.n>0?'+':'−')+Math.abs(f.n); g.strokeText(tx,x+6,y+7); g.fillStyle=f.n>0?'#fff':'#ffb09a'; g.fillText(tx,x+6,y+7); g.globalAlpha=1; }
 }
 
 /* ================= 5. SPIELEN ================= */
-let mode = null;   // null | {m:'plant',k} | {m:'place',k} | {m:'edit',sel}
+let mode = null;   // null | {m:'place',k} | {m:'edit',sel}
 const cnt = k => S.cnt[k]=(S.cnt[k]||0)+1;
 const isRipe = t => t.k==='feld'&&t.crop&&now()-t.t>=ITEMS[t.crop].t*1000;
 function harvest(t) { S.inv[t.crop]=(S.inv[t.crop]||0)+2; pop(t.x+.5,t.y+.5,t.crop,2); S.xp<3&&0; t.crop=null; cnt('harvest'); sfx('pick'); later(); }
@@ -466,13 +520,13 @@ function startJob(t,k) { const I=ITEMS[k]; t.q=t.q||[]; if (!has(I.in)||t.q.leng
 function collect(t) { let n=0; while (t.q&&t.q.length&&now()>=t.q[0].e) { const j=t.q.shift(), a=ITEMS[j.k].n||1; S.inv[j.k]=(S.inv[j.k]||0)+a; pop(t.x+t.w/2,t.y+t.d/2,j.k,a,n++); } if (n) { sfx('pick'); later(); } return n; }
 function tap(t) {
   if (!t) return;
-  if (t.k==='feld') { if (isRipe(t)) return harvest(t); if (!t.crop) return openPlant(); return toast(`${ITEMS[t.crop].name}: noch ${secs(ITEMS[t.crop].t-(now()-t.t)/1000)}`); }
+  if (t.k==='feld') { if (isRipe(t)) return harvest(t); if (!t.crop) return openSeed(t); return toast(`${ITEMS[t.crop].name}: noch ${secs(ITEMS[t.crop].t-(now()-t.t)/1000)}`); }
   if (t.k==='brett') return openOrders();
   if (t.k==='haus') return openFarm();
   if (t.k==='huehner'||t.k==='kuehe') {
     if (collect(t)) return; const k=t.k==='huehner'?'ei':'milch', I=ITEMS[k], [f,n]=Object.entries(I.in)[0], wer=t.k==='huehner'?'Hühner':'Kühe';
     if (t.q&&t.q.length) return toast(`${I.name} in ${secs((t.q[0].e-now())/1000)}`);
-    if (startJob(t,k)) return toast(`Die ${wer} fressen ${ITEMS[f].name}. Mmh!`); return toast(`Die ${wer} möchten ${n} ${ITEMS[f].name}.`);
+    if (startJob(t,k)) { pop(t.x+t.w/2,t.y+t.d/2,f,-n); return toast(`Die ${wer} fressen ${n} ${ITEMS[f].name}. Du hast noch ${S.inv[f]}.`); } return toast(`Die ${wer} brauchen ${n} ${ITEMS[f].name}. Du hast ${S.inv[f]||0}.`);
   }
   if (THINGS[t.k].prod) { collect(t); return openWork(t); }
   if (t.k==='baumhaus') toast('Von hier oben sieht man den ganzen Hof!'); if (t.k==='teich') toast('Quak, quak!');
@@ -482,10 +536,9 @@ function place(k,x,y) {
   if (S.box[k]>0) S.box[k]--; else if (T.gift) return false; else if (T.star) { if (S.stars<T.star) { toast('Dafür brauchst du mehr Sterne.'); return false; } S.stars-=T.star; } else { if (S.coins<T.cost) { toast('Dafür brauchst du mehr Münzen.'); return false; } S.coins-=T.cost; }
   S.things.push({k,x,y,c:0}); cnt('place'); rebuild(); refill(); sfx('place'); later(); if (T.uni) setMode(null); else toolbar(); return true;
 }
-function setMode(m) { mode=m; $('nav').hidden=!!m; $('tool').hidden=!m; if (m) toolbar(); hud(); }
+function setMode(m) { closeSeed(); mode=m; $('nav').hidden=!!m; $('tool').hidden=!m; if (m) toolbar(); hud(); }
 function toolbar() {
   const e=$('tool'); if (!mode) return;
-  if (mode.m==='plant') e.innerHTML=`${ic(mode.k)}<p>Wische über leere Felder, um <b>${ITEMS[mode.k].name}</b> zu säen.</p><button class="btn" data-a="done">Fertig</button>`;
   if (mode.m==='place') { const T=THINGS[mode.k], b=S.box[mode.k]||0; e.innerHTML=`<p><b>${T.name}</b> ${b ? `(${b} in der Kiste)` : T.star ? `für ${T.star} Sterne` : `für ${T.cost} Münzen`}<br>${T.paint ? 'Tippe oder wische über freie Stellen.' : 'Tippe auf eine freie Stelle.'}</p><button class="btn" data-a="done">Fertig</button>`; }
   if (mode.m==='edit') { const t=mode.sel; if (!t) e.innerHTML=`<p>Tippe etwas an und zieh es an einen neuen Platz.</p><button class="btn" data-a="done">Fertig</button>`;
     else { const T=THINGS[t.k]; e.innerHTML=`<p><b>${T.name}</b><br>Zum Verschieben ziehen.</p>${T.col?'<button class="btn y" data-a="color">Farbe</button>':''}${T.fix||T.prod||t.crop?'':'<button class="btn n" data-a="stow">In die Kiste</button>'}<button class="btn" data-a="done">Fertig</button>`; } }
@@ -494,15 +547,16 @@ function toolbar() {
 /* ----- Finger und Maus ----- */
 const ptr = new Map(); let g0=null, pinch=null;
 const cellOf = (e,T) => { const [x,y]=toCell(...toWorld(e.clientX,e.clientY)); return T ? [Math.round(x-T.w/2),Math.round(y-T.d/2)] : [Math.floor(x),Math.floor(y)]; };
-function brush(e) { const t=at(...cellOf(e)); if (!t||t.k!=='feld') return; if (isRipe(t)) harvest(t); else if (!t.crop&&mode&&mode.m==='plant') plant(t,mode.k); }
+function brush(e) { const t=at(...cellOf(e)); if (!t||t.k!=='feld') return; if (isRipe(t)) harvest(t); }
 cv.addEventListener('pointerdown', e => {
+  closeSeed();
   try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptr.set(e.pointerId,e); audio();
   if (ptr.size===2) { const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:cam.z,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}; g0=null; if (mode) { mode.ghost=null; mode.drag=false; } return; }
   if (ptr.size>2) return;
   const w=toWorld(e.clientX,e.clientY), c=at(...cellOf(e)); g0={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,w,act:'pan'};
   if (mode&&mode.m==='place') { const T=THINGS[mode.k]; g0.act='place'; mode.ghost=cellOf(e,T.paint?null:T); }
   else if (mode&&mode.m==='edit') { const t=pick(...w); if (t) { mode.sel=t; const q=toCell(...w); g0.act='move'; g0.off=[t.x-q[0],t.y-q[1]]; } else mode.sel=null; toolbar(); }
-  else if (c&&c.k==='feld'&&(isRipe(c)||mode&&!c.crop)&&pick(...w)===c) { g0.act='brush'; brush(e); }
+  else if (c&&c.k==='feld'&&!mode&&isRipe(c)&&pick(...w)===c) { g0.act='brush'; brush(e); }
 });
 cv.addEventListener('pointermove', e => {
   if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,e);
@@ -526,18 +580,48 @@ document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.tar
 /* ================= 6. FENSTER UND ANZEIGEN ================= */
 let sheetFn=null, tt;
 function toast(s) { const e=$('toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(() => e.classList.remove('on'),2200); }
-function open(title,html,fn) { $('ttl').textContent=title; $('body').innerHTML=html; $('veil').hidden=false; $('toast').classList.remove('on'); $('body').scrollTop=0; sheetFn=fn||null; $('x').hidden=!S.farm; thumbs(); }
-function close() { $('veil').hidden=true; sheetFn=null; }
+function open(title,html,fn) { $('ttl').textContent=title; $('body').innerHTML=html; $('veil').hidden=false; $('toast').classList.remove('on'); closeSeed(); tourShow(); $('body').scrollTop=0; sheetFn=fn||null; $('x').hidden=!S.farm; thumbs(); }
+function close() { $('veil').hidden=true; sheetFn=null; tourShow(); }
 function thumbs() { $('body').querySelectorAll('canvas[data-t]').forEach(c => { const s=thingSprite(c.dataset.t), big=c.dataset.big; c.width=222*(big?2:1); c.height=192*(big?2:1); if (big) c.style.cssText='position:static;width:200px;height:173px'; const g=c.getContext('2d'), T=THINGS[c.dataset.t], bw=(T.w+T.d)*TW+10, bh=(T.w+T.d)*TH+T.h+14, k=Math.min(c.width/bw,c.height/bh,2.6); g.setTransform(k,0,0,k,c.width/2-(T.w-T.d)*TW/2*k,c.height/2-((T.w+T.d)*TH-T.h)/2*k); g.drawImage(s.cv,-s.ox,-s.oy,s.w,s.h); if (DRAW[c.dataset.t+'F']) DRAW[c.dataset.t+'F'](g); }); }
 function hud() {
   const l=level(), a=LEVEL[l-1], b=LEVEL[l]||S.xp; $('fname').textContent=S.farm||'Kleiner Bauernhof'; $('lv').textContent='Level '+l; $('bar').firstElementChild.style.width=(b>a ? Math.min(100,(S.xp-a)/(b-a)*100) : 100)+'%';
   $('co').textContent=S.coins; $('st').textContent=S.stars; const n=S.orders.filter(o => o&&has(o.need)).length; $('dot').hidden=!n; $('dot').textContent=n;
-  const c=S.cnt; let h=''; if (!mode) { if (!c.harvest) h='Der Weizen ist reif! Wische mit dem Finger über die Felder.'; else if (!c.plant) h='Tippe auf ein leeres Feld, um neuen Weizen zu säen.'; else if (!c.ei) h='Die Hühner haben Hunger. Tippe den Hühnerhof an!'; else if (!c.brot) h='Tippe die Bäckerei an und backe ein Brot.'; else if (!S.done) h=n ? 'Ein Auftrag ist fertig! Tippe unten auf Aufträge.' : 'Schau bei den Aufträgen nach, was gebraucht wird.'; else if (!c.place) h='Du hast Münzen! Im Laden gibt es Blumen, Wege und Zäune.'; }
-  $('hint').hidden=!h; $('hint').textContent=h;
+  tourCheck();
 }
 const needHtml = need => Object.entries(need).map(([k,n]) => { const q=S.inv[k]||0; return `<span class="${q>=n?'ok':''}">${ic(k)}${Math.min(q,n)}/${n} ${ITEMS[k].name}</span>`; }).join('');
+/* Einstiegsguide: Oma Erna führt Schritt für Schritt durch das Spiel. S.tour = aktueller Schritt, -1 = fertig */
+const nearest = f => { const t=S.things.find(f); return t&&[t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h*.7+8]; };
+const TOUR = [
+  {id:'hi', text:() => `Willkommen auf ${esc(S.farm)}! Ich bin Oma Erna und zeige dir, wie alles geht.`, btn:'Los gehts'},
+  {id:'harvest', text:() => 'Der Weizen ist reif. Wische mit dem Finger über die Felder, um ihn zu ernten.', at:() => nearest(isRipe), ok:() => S.cnt.harvest&&!S.things.some(isRipe)},
+  {id:'sow', text:() => 'Jetzt säen wir neu. Tippe auf ein leeres Feld und dann auf den Weizen.', at:() => nearest(t => t.k==='feld'&&!t.crop), ok:() => S.cnt.plant},
+  {id:'feed', text:() => 'Die Hühner haben Hunger. Tippe sie an: Sie fressen 2 Weizen und legen dafür Eier. Die Uhr zeigt, wie lange es dauert.', at:() => nearest(t => t.k==='huehner'), ok:() => S.cnt.ei},
+  {id:'bake', text:() => 'In der Bäckerei wird aus Weizen Brot. Tippe sie an und stelle ein Brot her.', at:() => nearest(t => t.k==='baeckerei'), ok:() => S.cnt.brot},
+  {id:'deliver', text:() => 'Opa Heinrich wartet schon auf Weizen! Öffne unten die Aufträge und tippe auf Liefern.', ok:() => S.done>0},
+  {id:'shop', text:() => 'Du hast Münzen verdient! Kauf dir im Laden etwas Schönes und stell es auf deinen Hof.', ok:() => S.cnt.place},
+  {id:'move', text:() => 'Mit Umbauen kannst du alles verschieben und die Dächer umfärben. Das probierst du aus, wann du magst.', btn:'Verstanden'},
+  {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen für den Anfang. Die Anleitung findest du immer im Bauernhaus.', btn:'Danke, Oma Erna!'},
+];
+function tourShow() { const e=$('tour'), q=TOUR[S.tour], on=!!q&&!!S.farm&&$('veil').hidden&&!mode; e.hidden=!on; document.body.dataset.tour=q&&S.farm ? q.id : ''; if (on&&e.dataset.s!==String(S.tour)) { e.dataset.s=S.tour; e.innerHTML=`${ic('erna','')}<div><p>${q.text()}</p><div class="row">${q.btn ? `<button class="btn" data-a="tour">${q.btn}</button>` : ''}${q.id==='end' ? '' : '<button class="skip" data-a="tourend">Überspringen</button>'}</div></div>`; tourLook(); } }
+function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
+function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
+function tourCheck() { let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { sfx('pick'); save(); } tourShow(); }
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Das ganze Beet wird gesät. Ziehst du die Sorte über die Felder, säst du nur dort.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hammer','<b>Umbauen:</b> Antippen und ziehen zum Verschieben. Dächer und Blumen kannst du umfärben.']];
+function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
-function openPlant() { const l=level(); open('Was möchtest du säen?', `<div class="grid">${Object.entries(ITEMS).filter(([,i]) => i.crop).map(([k,i]) => i.lv<=l ? `<button class="card" data-a="plant:${k}">${ic(k,'')}<b>${i.name}</b><small>${ic('clock')}${secs(i.t)}</small></button>` : `<div class="card off">${ic(k,'')}${i.name}<small>ab Level ${i.lv}</small></div>`).join('')}</div>`); }
+/* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
+let seedAt=null;
+function closeSeed() { seedAt=null; $('seed').hidden=true; $('grain').hidden=true; }
+function openSeed(t) { seedAt=t; const l=level(), e=$('seed'), n=bed(t).filter(f => !f.crop).length;
+  e.innerHTML=`<p>${n>1 ? 'Antippen: alle '+n+' Felder. Ziehen: einzelne Felder.' : 'Was möchtest du säen?'}</p><div>${Object.entries(ITEMS).filter(([,i]) => i.crop).map(([k,i]) => i.lv<=l ? `<button data-seed="${k}">${ic(k,'')}<b>${i.name}</b>${secs(i.t)}</button>` : `<span>${ic(k,'')}${i.name}<br>Level ${i.lv}</span>`).join('')}</div>`;
+  e.hidden=false; const [wx,wy]=P(t.x+.5,t.y+.5), x=(wx-cam.x)*cam.z+W/2, y=(wy-cam.y)*cam.z+H/2, w=e.offsetWidth, h=e.offsetHeight; let top=y-h-46*cam.z; const min=$('tour').hidden ? 84 : $('tour').offsetTop+$('tour').offsetHeight+6; if (top<min) top=y+70*cam.z; e.style.left=Math.max(6,Math.min(W-w-6,x-w/2))+'px'; e.style.top=Math.max(6,Math.min(H-h-100,top))+'px'; }
+function sowBed(k) { if (!seedAt) return; bed(seedAt).forEach(f => { if (!f.crop) plant(f,k); }); closeSeed(); }
+{ let d=null; const e=$('seed');
+  e.addEventListener('pointerdown', v => { const b=v.target.closest('[data-seed]'); if (!b) return; v.preventDefault(); audio(); try { e.setPointerCapture(v.pointerId); } catch (_) {} d={k:b.dataset.seed,x:v.clientX,y:v.clientY,on:false,n:0,id:v.pointerId}; });
+  e.addEventListener('pointermove', v => { if (!d||v.pointerId!==d.id) return; if (!d.on&&Math.hypot(v.clientX-d.x,v.clientY-d.y)>12) { d.on=true; e.style.opacity='.25'; $('grain').innerHTML=ic(d.k,''); $('grain').hidden=false; } if (!d.on) return; $('grain').style.left=v.clientX+'px'; $('grain').style.top=v.clientY+'px'; for (const q of [...(v.getCoalescedEvents?.()||[]),v]) { const t=at(...cellOf(q)); if (t&&t.k==='feld'&&!t.crop) { plant(t,d.k); d.n++; } } });
+  const end=v => { if (!d||v.pointerId!==d.id) return; const q=d; d=null; e.style.opacity=''; $('grain').hidden=true; if (v.type==='pointercancel') return; if (!q.on) sowBed(q.k); else if (q.n) closeSeed(); };
+  e.addEventListener('pointerup',end); e.addEventListener('pointercancel',end);
+  e.addEventListener('click', v => { const b=v.target.closest('[data-seed]'); if (b&&v.detail===0) sowBed(b.dataset.seed); }); }
 let workT=null;
 function openWork(t) { workT=t; const T=now(), q=t.q||[], l=level();
   const list=Object.entries(ITEMS).filter(([,i]) => i.at===t.k).map(([k,i]) => `<div class="ord"><div class="row"><h3>${ic(k)} ${i.name}</h3><small>${ic('clock')}${secs(i.t)}</small></div>${i.lv>l ? `<p>Ab Level ${i.lv}</p>` : `<div class="row"><div class="need">${needHtml(i.in)}</div><button class="btn" data-a="make:${k}" ${has(i.in)&&q.length<3?'':'disabled'}>Herstellen</button></div>`}</div>`).join('');
@@ -547,15 +631,16 @@ function openShop() { const l=level(), names=['Hof','Deko','Besonderes'];
   const items=Object.entries(THINGS).filter(([k,T]) => S.box[k]>0 ? (T.gift ? tab===2 : T.tab===tab) : T.tab===tab&&T.lv<20&&!(T.uni&&owns(k)));
   open('Laden', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'ab Level '+T.lv : ic(T.star?'star':'coin')+(T.star||T.cost)}</small></button>`; }).join('')}</div>`, openShop); }
 function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => n>0&&ITEMS[k]); open('Vorrat', (l.length ? `<div class="grid">${l.map(([k,n]) => `<div class="card">${ic(k,'')}<b>${ITEMS[k].name}</b><small>${n} Stück</small></div>`).join('')}</div>` : '<p>Dein Vorrat ist leer. Ernte zuerst ein Feld!</p>')+'<p></p><div class="row"><span>Hofname, Ton und Spielstand</span><button class="btn n" data-a="farm">Einstellungen</button></div>'); }
-function openFarm() { open('Dein Hof', `<label for="nm">Name des Hofs</label><input id="nm" maxlength="24" value="${esc(S.farm)}" autocomplete="off"><div class="row"><button class="btn" data-a="name">Namen speichern</button><button class="btn n" data-a="sound">Ton: ${S.sound?'an':'aus'}</button></div><p></p><p><b>${S.done}</b> Aufträge geliefert, <b>${S.things.length}</b> Dinge auf dem Hof.</p><details><summary style="padding:10px 0">Für Eltern: Spielstand sichern</summary><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></details>`); }
+function openFarm() { open('Dein Hof', `<label for="nm">Name des Hofs</label><input id="nm" maxlength="24" value="${esc(S.farm)}" autocomplete="off"><div class="row"><button class="btn" data-a="name">Namen speichern</button><button class="btn n" data-a="sound">Ton: ${S.sound?'an':'aus'}</button></div><p></p><button class="btn y" data-a="help">Anleitung ansehen</button><p></p><p><b>${S.done}</b> Aufträge geliefert, <b>${S.things.length}</b> Dinge auf dem Hof.</p><details><summary style="padding:10px 0">Für Eltern: Spielstand sichern</summary><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></details>`); }
 function openWelcome() { open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><button class="btn" data-a="start">Los gehts!</button>`); }
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
 const ACT = {
-  close, done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
+  close, help:openHelp, tour(){ if (TOUR[S.tour].id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); }, tourend(){ S.tour=-1; hud(); save(); toast('Die Anleitung findest du im Bauernhaus.'); },
+  done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
   no(l){ toast('Das gibt es ab Level '+l+'.'); }, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.orders[i]=newOrder(+i); hud(); save(); openOrders(); },
-  plant(k){ close(); setMode({m:'plant',k}); }, place(k){ close(); setMode({m:'place',k}); },
+  place(k){ close(); setMode({m:'place',k}); },
   make(k){ if (startJob(workT,k)) openWork(workT); },
   color(){ const t=mode.sel; t.c=((t.c||0)+1)%THINGS[t.k].col; sfx('plant'); later(); },
   stow(){ const t=mode.sel; S.things.splice(S.things.indexOf(t),1); S.box[t.k]=(S.box[t.k]||0)+1; mode.sel=null; rebuild(); toolbar(); sfx('place'); later(); toast('Liegt in der Kiste. Du findest es im Laden wieder.'); },
@@ -578,7 +663,8 @@ function sfx(k) { if (!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o
 /* ================= 7. START ================= */
 rebuild(); refill(); makeGround(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
 document.addEventListener('visibilitychange',() => { if (document.hidden) save(); }); addEventListener('pagehide',save);
-hud(); setInterval(hud,1500); if (!S.farm) openWelcome(); requestAnimationFrame(frame);
+hud(); setInterval(hud,1500); if (!S.farm) openWelcome();
+else if (S.ver<2) { S.ver=2; save(); open('Neu auf deinem Hof', `<div class="help">${ic('weizen','')}<p>Säen geht jetzt schneller: Feld antippen, Sorte antippen, fertig.</p></div><div class="help">${ic('mais','')}<p>Über den Tieren siehst du, was sie fressen.</p></div><div class="help">${ic('clock','')}<p>Uhren zeigen, wie lange alles noch dauert.</p></div><div class="help">${ic('shop','')}<p>Alle Gebäude sind jetzt schöne Fachwerkhäuser.</p></div><div class="row"><button class="btn" data-a="close">Weiterspielen</button><button class="btn n" data-a="help">Anleitung ansehen</button></div>`); } requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol==='https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
