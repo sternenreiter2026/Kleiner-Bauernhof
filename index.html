@@ -84,6 +84,7 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 #body input,#body textarea{font:inherit;font-size:18px;color:var(--ink);width:100%;border:3px solid #dcc48d;border-radius:14px;padding:9px 12px;background:#fff;user-select:text;-webkit-user-select:text;margin-bottom:10px}
 #toast{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:8px 18px;width:max-content;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:9}
 #toast.on{opacity:1}
+#tool:not([hidden])~#toast{bottom:160px}
 @media(max-height:480px){#tour{top:8px;width:46vw;font-size:14px}#nav svg{width:28px;height:28px}#sheet{max-height:94%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -487,7 +488,7 @@ function readyKey(t,T) { if (t.k==='brett') return S.orders.some(o => o&&has(o.n
 let slow=0, maxDpr=2, last=0, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(ts) {
   requestAnimationFrame(frame); if (ts-last<30) return; slow=ts-last>55&&ts-last<400 ? slow+1 : Math.max(0,slow-1); if (slow>50&&maxDpr>1) { maxDpr-=.5; slow=0; resize(); } const dt=Math.min(.1,(ts-last)/1000); last=ts;
-  if (document.hidden) return; const T=now(), AT=still ? 0 : T, g=ctx;
+  if (document.hidden) return; edgeScroll(dt); const T=now(), AT=still ? 0 : T, g=ctx;
   g.setTransform(DPR,0,0,DPR,0,0); g.fillStyle='#79b548'; g.fillRect(0,0,W,H);
   g.translate(W/2,H/2); g.scale(cam.z,cam.z); g.translate(-cam.x,-cam.y);
   g.drawImage(ground.c,-ground.ox,-ground.oy,ground.w,ground.h);
@@ -539,9 +540,9 @@ function place(k,x,y) {
 function setMode(m) { closeSeed(); mode=m; $('nav').hidden=!!m; $('tool').hidden=!m; if (m) toolbar(); hud(); }
 function toolbar() {
   const e=$('tool'); if (!mode) return;
-  if (mode.m==='place') { const T=THINGS[mode.k], b=S.box[mode.k]||0; e.innerHTML=`<p><b>${T.name}</b> ${b ? `(${b} in der Kiste)` : T.star ? `für ${T.star} Sterne` : `für ${T.cost} Münzen`}<br>${T.paint ? 'Tippe oder wische über freie Stellen.' : 'Tippe auf eine freie Stelle.'}</p><button class="btn" data-a="done">Fertig</button>`; }
-  if (mode.m==='edit') { const t=mode.sel; if (!t) e.innerHTML=`<p>Tippe etwas an und zieh es an einen neuen Platz.</p><button class="btn" data-a="done">Fertig</button>`;
-    else { const T=THINGS[t.k]; e.innerHTML=`<p><b>${T.name}</b><br>Zum Verschieben ziehen.</p>${T.col?'<button class="btn y" data-a="color">Farbe</button>':''}${T.fix||T.prod||t.crop?'':'<button class="btn n" data-a="stow">In die Kiste</button>'}<button class="btn" data-a="done">Fertig</button>`; } }
+  if (mode.m==='place') { const T=THINGS[mode.k], b=S.box[mode.k]||0; e.innerHTML=`<p${T.paint ? ' style="flex-basis:100%"' : ''}><b>${T.name}</b> ${b ? `(${b} in der Kiste)` : T.star ? `für ${T.star} Sterne` : `für ${T.cost} Münzen`}<br>${mode.line ? 'Wische, um eine Reihe zu bauen.' : 'Tippe zum Aufstellen, wische zum Umsehen.'}</p>${T.paint ? `<button class="btn y" data-a="line" style="flex:1" aria-pressed="${!!mode.line}">${mode.line ? 'Karte bewegen' : 'Reihe ziehen'}</button>` : ''}<button class="btn" data-a="done">Fertig</button>`; }
+  if (mode.m==='edit') { const t=mode.sel; if (!t) e.innerHTML=`<p>Tippe etwas an, um es auszuwählen. Wische, um dich umzusehen.</p><button class="btn" data-a="done">Fertig</button>`;
+    else { const T=THINGS[t.k]; e.innerHTML=`<p><b>${T.name}</b><br>Zieh es an einen neuen Platz.</p>${T.col?'<button class="btn y" data-a="color">Farbe</button>':''}${T.fix||T.prod||t.crop?'':'<button class="btn n" data-a="stow">In die Kiste</button>'}<button class="btn" data-a="done">Fertig</button>`; } }
 }
 
 /* ----- Finger und Maus ----- */
@@ -554,8 +555,8 @@ cv.addEventListener('pointerdown', e => {
   if (ptr.size===2) { const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:cam.z,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}; g0=null; if (mode) { mode.ghost=null; mode.drag=false; } return; }
   if (ptr.size>2) return;
   const w=toWorld(e.clientX,e.clientY), c=at(...cellOf(e)); g0={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,w,act:'pan'};
-  if (mode&&mode.m==='place') { const T=THINGS[mode.k]; g0.act='place'; mode.ghost=cellOf(e,T.paint?null:T); }
-  else if (mode&&mode.m==='edit') { const t=pick(...w); if (t) { mode.sel=t; const q=toCell(...w); g0.act='move'; g0.off=[t.x-q[0],t.y-q[1]]; } else mode.sel=null; toolbar(); }
+  if (mode&&mode.m==='place') { const T=THINGS[mode.k]; mode.ghost=cellOf(e,T.paint?null:T); g0.act=mode.line ? 'place' : 'put'; }      // put: tippen stellt auf, wischen bewegt die Karte
+  else if (mode&&mode.m==='edit') { const t=pick(...w), m=mode.sel; g0.hit=t; if (m&&(t===m||c===m)) { const q=toCell(...w); g0.act='move'; g0.off=[m.x-q[0],m.y-q[1]]; } }   // nur Ausgewähltes lässt sich ziehen
   else if (c&&c.k==='feld'&&!mode&&isRipe(c)&&pick(...w)===c) { g0.act='brush'; brush(e); }
 });
 cv.addEventListener('pointermove', e => {
@@ -563,15 +564,26 @@ cv.addEventListener('pointermove', e => {
   if (pinch&&ptr.size===2) { const [a,b]=[...ptr.values()], d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), x=(a.clientX+b.clientX)/2, y=(a.clientY+b.clientY)/2, w=toWorld(pinch.x,pinch.y); cam.z=pinch.z*d/pinch.d; clampCam(); cam.x=w[0]-(x-W/2)/cam.z; cam.y=w[1]-(y-H/2)/cam.z; pinch.x=x; pinch.y=y; clampCam(); return; }
   if (!g0) return; if (Math.hypot(e.clientX-g0.x,e.clientY-g0.y)>8) g0.moved=true;
   if (g0.act==='brush') { for (const q of e.getCoalescedEvents?.()||[]) brush(q); brush(e); }
-  else if (g0.act==='place') { const T=THINGS[mode?.k]; if (!T) return; const c=cellOf(e,T.paint?null:T); if (T.paint&&g0.moved) { if (mode.ghost&&(c[0]!==mode.ghost[0]||c[1]!==mode.ghost[1])||g0.painted) { if (!g0.painted&&mode.ghost) place(mode.k,...mode.ghost); g0.painted=true; if (mode) { mode.ghost=null; if (!at(...c)) place(mode.k,...c); } } } else mode.ghost=c; }
-  else if (g0.act==='move'&&g0.moved) { const q=toCell(...toWorld(e.clientX,e.clientY)); mode.drag=true; mode.gx=Math.round(q[0]+g0.off[0]); mode.gy=Math.round(q[1]+g0.off[1]); }
-  else if (g0.act==='pan'&&g0.moved) { cam.x=g0.cx-(e.clientX-g0.x)/cam.z; cam.y=g0.cy-(e.clientY-g0.y)/cam.z; clampCam(); }
+  else if (g0.act==='place'||g0.act==='move') { g0.last=e; dragTo(e); }
+  else if (g0.moved) { if (mode) mode.ghost=null; cam.x=g0.cx-(e.clientX-g0.x)/cam.z; cam.y=g0.cy-(e.clientY-g0.y)/cam.z; clampCam(); }
 });
+function dragTo(e) {
+  if (!g0||!mode||!g0.moved) return;
+  if (g0.act==='move') { const q=toCell(...toWorld(e.clientX,e.clientY)); mode.drag=true; mode.gx=Math.round(q[0]+g0.off[0]); mode.gy=Math.round(q[1]+g0.off[1]); return; }
+  const c=cellOf(e), h=mode.ghost; if (!g0.painted&&h&&c[0]===h[0]&&c[1]===h[1]) return;
+  if (!g0.painted&&h) place(mode.k,...h); g0.painted=true; if (mode) { mode.ghost=null; if (!at(...c)) place(mode.k,...c); }
+}
+function edgeScroll(dt) {          // am Bildschirmrand scrollt die Karte beim Ziehen mit
+  if (!g0||!g0.last||!g0.moved||!mode) return; const {clientX:x,clientY:y}=g0.last, v=380*dt/cam.z, dx=x<46?-1:x>W-46?1:0, dy=y<80?-1:y>$('tool').offsetTop-16?1:0;
+  if (!dx&&!dy) g0.armed=true; else if (g0.armed) { cam.x+=dx*v; cam.y+=dy*v; clampCam(); dragTo(g0.last); }
+}
 function up(e) {
   const c=e.type==='pointercancel'; ptr.delete(e.pointerId); if (pinch) { if (!ptr.size) pinch=null; return; } const g=g0; g0=null; if (!g) return;
-  if (g.act==='place'&&mode) { const q=mode.ghost; mode.ghost=null; if (q&&!c&&!g.painted&&!place(mode.k,...q)&&!free(mode.k,...q)) toast('Hier ist kein Platz.'); }
+  if (g.act==='put'&&g.moved) return;
+  if ((g.act==='place'||g.act==='put')&&mode) { const q=mode.ghost; mode.ghost=null; if (q&&!c&&!g.painted&&!place(mode.k,...q)&&!free(mode.k,...q)) toast('Hier ist kein Platz.'); }
   else if (g.act==='move'&&mode&&mode.drag) { const t=mode.sel; mode.drag=false; if (!c&&free(t.k,mode.gx,mode.gy,t)) { t.x=mode.gx; t.y=mode.gy; rebuild(); sfx('place'); later(); } else toast('Hier ist kein Platz.'); }
-  else if (g.act==='pan'&&!g.moved&&!c&&!(mode&&mode.m==='edit')) { const t=pick(...g.w); if (!mode||t&&t.k==='feld') tap(t); }
+  else if (mode&&mode.m==='edit') { if (!g.moved&&!c&&g.act==='pan') { mode.sel=g.hit; if (g.hit) sfx('plant'); toolbar(); } }
+  else if (g.act==='pan'&&!g.moved&&!c) { const t=pick(...g.w); if (!mode||t&&t.k==='feld') tap(t); }
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel', e => { e.preventDefault(); const w=toWorld(e.clientX,e.clientY); cam.z*=e.deltaY<0?1.12:.89; clampCam(); cam.x=w[0]-(e.clientX-W/2)/cam.z; cam.y=w[1]-(e.clientY-H/2)/cam.z; clampCam(); },{passive:false});
@@ -606,7 +618,7 @@ function tourShow() { const e=$('tour'), q=TOUR[S.tour], on=!!q&&!!S.farm&&$('ve
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
 function tourCheck() { let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Das ganze Beet wird gesät. Ziehst du die Sorte über die Felder, säst du nur dort.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hammer','<b>Umbauen:</b> Antippen und ziehen zum Verschieben. Dächer und Blumen kannst du umfärben.']];
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Das ganze Beet wird gesät. Ziehst du die Sorte über die Felder, säst du nur dort.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
@@ -642,6 +654,7 @@ const ACT = {
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.orders[i]=newOrder(+i); hud(); save(); openOrders(); },
   place(k){ close(); setMode({m:'place',k}); },
   make(k){ if (startJob(workT,k)) openWork(workT); },
+  line(){ mode.line=!mode.line; mode.ghost=null; toolbar(); },
   color(){ const t=mode.sel; t.c=((t.c||0)+1)%THINGS[t.k].col; sfx('plant'); later(); },
   stow(){ const t=mode.sel; S.things.splice(S.things.indexOf(t),1); S.box[t.k]=(S.box[t.k]||0)+1; mode.sel=null; rebuild(); toolbar(); sfx('place'); later(); toast('Liegt in der Kiste. Du findest es im Laden wieder.'); },
   start(){ S.farm=$('nm').value.trim()||'Kleiner Bauernhof'; close(); hud(); save(); }, name(){ S.farm=$('nm').value.trim()||S.farm; hud(); save(); close(); toast('Dein Hof heißt jetzt '+S.farm+'.'); },
