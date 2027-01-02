@@ -128,8 +128,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '2.2';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.3';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.3', '2. Januar 2027', ['Mehr Platz! Unter „Kaufen“ kannst du deinen Hof in vier Schritten vergrößern. Oder tippe das Schild rechts am Waldrand an.']],
   ['2.2', '2. Januar 2027', ['Neu: der Hofladen! Ab Level 2 findest du ihn unter „Kaufen“. Dorfbewohner kaufen dort deine Waren, und dein Ansehen wächst.', 'Waren mit höherem Level sind jetzt viel mehr wert. Weizen wächst dafür etwas langsamer.', 'Der Knopf „Laden“ heißt jetzt „Kaufen“.']],
   ['2.1', '2. Januar 2027', ['Überall steht jetzt, wie viel du von etwas hast und wie viel in Aufträgen gesucht wird.']],
   ['2.0', '2. Januar 2027', ['Jetzt passen bis zu 3 Höfe auf ein Gerät. Du findest sie im Menü unter „Meine Höfe“.', 'Ein neuer Hof beginnt klein, und du baust ihn mit Oma Erna selbst auf.']],
@@ -143,7 +144,9 @@ const NEWS = [                      // neueste Version zuerst
   ['1.1', '1. Januar 2027', ['Neue Geschichte: Ein Baumhaus für alle.']],
   ['1.0', '1. Januar 2027', ['Die erste Version.']],
 ];
-const N = 14;                       // Größe des Hofs in Kacheln
+// Gelände: Breite, Tiefe, Münzen. Nur nach rechts und vorn wachsen lassen, sonst verrutscht alles Gebaute.
+const LAND = [[14,14,0],[18,14,500],[18,18,1500],[22,18,3000],[22,22,6000]];
+let NX = 14, NY = 14;               // aktuelle Größe des Hofs in Kacheln
 const SAVE = 'kleiner-bauernhof-v1';
 
 // Alle Waren: name, v = Wert in Münzen (aus Kleiner-Bauernhof-Wirtschaft.xlsx), p = Punkte fürs Level, lv = ab Level
@@ -257,6 +260,7 @@ const IC = {
   stumm:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#a89c86"/><path d="M32 18l11 12M43 18L32 30" stroke="#d8413f" stroke-width="4.500" stroke-linecap="round"/>',
   neu:'<circle cx="24" cy="24" r="20" fill="#3f83c4"/><circle cx="24" cy="14" r="3.500" fill="#fff"/><path d="M20 21h7v14h4v4H18v-4h4V25h-2z" fill="#fff"/>',
   eltern:'<path d="M12 21v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7c8a96" stroke-width="5"/><path d="M7 21h34v22H7z" fill="#e8a92c"/><circle cx="24" cy="30" r="4" fill="#6b3c20"/><path d="M22 31h4v7h-4z" fill="#6b3c20"/>',
+  land:'<path d="M14 4L4 24h6L3 36h22l-7-12h6z" fill="#2f7a48"/><path d="M12 36h4v7h-4z" fill="#7a4a2a"/><circle cx="36" cy="34" r="11" fill="#4f9a34"/><path d="M36 28v12M30 34h12" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
   korb:'<path d="M12 20a12 12 0 0 1 24 0" fill="none" stroke="#8a5230" stroke-width="4"/><circle cx="17" cy="19" r="6" fill="#e5383b"/><circle cx="29" cy="18" r="6" fill="#ff8a24"/><circle cx="23" cy="16" r="5.500" fill="#ffd23c"/><path d="M6 22h36l-5 21H11z" fill="#c98a4b"/><path d="M8 29h32M9 36h30M17 22l3 21M31 22l-3 21" stroke="#8a5230" stroke-width="2.500"/>',
   ruf:'<path d="M15 4h8l5 17h-8zM33 4h-8l-5 17h8z" fill="#3f83c4"/><circle cx="24" cy="31" r="14" fill="#ffd045" stroke="#d99a10" stroke-width="3"/><path d="M24 39c-10-6-9-15-3-14 2 0 3 2 3 2s1-2 3-2c6-1 7 8-3 14z" fill="#d8413f"/>',
   clock:'<circle cx="24" cy="24" r="19" fill="#fff" stroke="#8a5230" stroke-width="4"/><path d="M24 13v11l8 5" stroke="#8a5230" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -272,7 +276,7 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, ver:4, seen:VERSION};
+  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, land:0, ver:4, seen:VERSION};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
   add('haus',1,1); for (let x=5;x<7;x++) for (let y=6;y<8;y++) add('feld',x,y);
   add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('apfelbaum',11,10); add('busch',12,8);
@@ -478,20 +482,20 @@ const small = (key,fn) => sprite(key,fn,.6,.6,80,20);
 const cv = $('c'), ctx = cv.getContext('2d');
 let W=0, H=0, DPR=1, cam = {x:0, y:0, z:1}, ground;
 function resize() { DPR = Math.min(maxDpr, devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; clampCam(); }
-function clampCam() { cam.z = Math.min(2.4, Math.max(.45, cam.z)); cam.x = Math.max(-N*TW, Math.min(N*TW, cam.x)); cam.y = Math.max(0, Math.min((N+1)*2*TH, cam.y)); }
+function clampCam() { cam.z = Math.min(2.4, Math.max(.35, cam.z)); cam.x = Math.max(-NY*TW, Math.min(NX*TW, cam.x)); cam.y = Math.max(0, Math.min((NX+NY+2)*TH, cam.y)); }
 const toWorld = (sx,sy) => [(sx-W/2)/cam.z+cam.x, (sy-H/2)/cam.z+cam.y];
 const toCell = (wx,wy) => [(wx/TW+wy/TH)/2, (wy/TH-wx/TW)/2];
-const A = -5, B = N+6;
+function setLand() { S.land=Math.max(0,Math.min(LAND.length-1,S.land|0)); const [a,b]=LAND[S.land]; if (ground&&a===NX&&b===NY) return; NX=a; NY=b; makeGround(); }
 function makeGround() {
-  const w=(B-A)*2*TW, h=(B-A)*2*TH+90, q=1.25, c=document.createElement('canvas'); c.width=w*q; c.height=h*q; const g=c.getContext('2d'); g.scale(q,q); const ox=w/2, oy=90-A*2*TH; g.translate(ox,oy);
-  let sd=7; const r=() => (sd=(sd*16807)%2147483647)/2147483647;
-  for (let i=0;i<260;i++) { const x=A+r()*(B-A), y=A+r()*(B-A); el(g,...P(x,y),14+r()*26,6+r()*12,r()<.5 ? 'rgba(140,200,85,.35)' : 'rgba(90,150,50,.22)'); }
-  flat(g,-.12,-.12,N+.24,N+.24,'#86c24d'); flat(g,0,0,N,N,'#92cd58');
-  for (let x=0;x<N;x++) for (let y=0;y<N;y++) if ((x+y)%2) flat(g,x,y,1,1,'#8bc751');
-  for (let i=0;i<150;i++) { const [x,y]=P(r()*N,r()*N), k=r(); if (k<.75) { line(g,[x,y],[x-2,y-5],1.5,'#6fae3c'); line(g,[x,y],[x+2,y-5],1.5,'#6fae3c'); } else el(g,x,y,1.8,1.5,k<.87 ? '#fff' : '#ffe26a'); }
-  const t=[]; for (let i=0;i<150;i++) { const a=A+.6+r()*(B-A-1.6), b=-1.2-r()*3, k=r()<.5; t.push(k ? [a,b] : [b,a]); }
-  for (let i=0;i<22;i++) t.push([N+1.2+r()*3.4, r()*N]);
-  t.sort((p,q) => p[0]+p[1]-q[0]-q[1]).forEach(([x,y]) => { if (y>N-.8) return; g.save(); g.translate(...P(x-.5,y-.5)); r()<.55 ? firtree(g) : tree(g); g.restore(); });
+  const A=-5, BX=NX+6, BY=NY+6, w=(BX+BY-2*A)*TW, h=(BX+BY-2*A)*TH+90, q=w>2400 ? 1 : 1.25, c=document.createElement('canvas'); c.width=w*q; c.height=h*q; const g=c.getContext('2d'); g.scale(q,q); const ox=(BY-A)*TW, oy=90-A*2*TH; g.translate(ox,oy);
+  let sd=7; const r=() => (sd=(sd*16807)%2147483647)/2147483647, big=NX*NY/196;
+  for (let i=0;i<260*big;i++) { const x=A+r()*(BX-A), y=A+r()*(BY-A); el(g,...P(x,y),14+r()*26,6+r()*12,r()<.5 ? 'rgba(140,200,85,.35)' : 'rgba(90,150,50,.22)'); }
+  flat(g,-.12,-.12,NX+.24,NY+.24,'#86c24d'); flat(g,0,0,NX,NY,'#92cd58');
+  for (let x=0;x<NX;x++) for (let y=0;y<NY;y++) if ((x+y)%2) flat(g,x,y,1,1,'#8bc751');
+  for (let i=0;i<150*big;i++) { const [x,y]=P(r()*NX,r()*NY), k=r(); if (k<.75) { line(g,[x,y],[x-2,y-5],1.5,'#6fae3c'); line(g,[x,y],[x+2,y-5],1.5,'#6fae3c'); } else el(g,x,y,1.8,1.5,k<.87 ? '#fff' : '#ffe26a'); }
+  const t=[]; for (let i=0;i<5.4*(NX+NY);i++) { const k=r()<.5, e=k ? BX : BY, a=A+.6+r()*(e-A-1.6), b=-1.2-r()*3; t.push(k ? [a,b] : [b,a]); }
+  for (let i=0;i<1.6*NY;i++) t.push([NX+1.2+r()*3.4, r()*NY]);
+  t.sort((p,q) => p[0]+p[1]-q[0]-q[1]).forEach(([x,y]) => { if (y>NY-.8||S.land<LAND.length-1&&Math.hypot(x-NX-1.2,y-signY())<1.5) return; g.save(); g.translate(...P(x-.5,y-.5)); r()<.55 ? firtree(g) : tree(g); g.restore(); });
   ground = {c,ox,oy,w,h};
 }
 
@@ -504,17 +508,35 @@ function rebuild() {
   order = out;
 }
 const at = (x,y) => occ.get(x*100+y);
-const free = (k,x,y,self) => { const T=THINGS[k]; if (x<0||y<0||x+T.w>N||y+T.d>N) return false; for (let i=0;i<T.w;i++) for (let j=0;j<T.d;j++) { const o=at(x+i,y+j); if (o && o!==self) return false; } return true; };
+const free = (k,x,y,self) => { const T=THINGS[k]; if (x<0||y<0||x+T.w>NX||y+T.d>NY) return false; for (let i=0;i<T.w;i++) for (let j=0;j<T.d;j++) { const o=at(x+i,y+j); if (o && o!==self) return false; } return true; };
 function pick(wx,wy) { for (let i=order.length-1;i>=0;i--) { const t=order[i]; for (let z=0;z<=THINGS[t.k].h*.85;z+=7) { const [x,y]=toCell(wx,wy+z); if (x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.d) return t; } } return null; }
 
+/* ----- Gelände erweitern ----- */
+const signY = () => Math.min(9, NY/2);
+let felling=null;          // {t, l:[[x,y]…]} Bäume, die gerade gefällt werden
+function landScene(T) {
+  if (S.land<LAND.length-1&&S.tour<0) blit(ctx,sprite('landsign',g => { const [x,y]=P(.5,.5); shadow(g,x,y,20); line(g,[x-14,y-2],[x-14,y-34],5,'#7a4a2a'); line(g,[x+14,y-2],[x+14,y-34],5,'#7a4a2a'); g.fillStyle='#a5683a'; g.fillRect(x-25,y-48,50,27); g.fillStyle='#fff6dc'; g.fillRect(x-22,y-45,44,21); signs.push(['land',x-11,y-45,21]); },1,1,80,20),...P(NX+.7,signY()-.5));
+  if (!felling) return; const a=(T-felling.t)/1000; if (a>3.2) { felling=null; return; }
+  felling.l.forEach(([x,y],i) => { const f=(a-i*.09)/.8; if (f>1.25) return; const q=P(x,y), g=ctx; g.save(); g.translate(...q); g.rotate(Math.max(0,Math.min(1,f))**2*1.5*(i%2 ? 1 : -1)); g.globalAlpha=f>1 ? Math.max(0,1-(f-1)*4) : 1; blit(g,thingSprite(i%3 ? 'tanne' : 'apfelbaum'),0,-TH); g.restore(); });
+}
+const onSign = w => { if (S.land>=LAND.length-1||S.tour>=0) return false; const [x,y]=P(NX+1.2,signY()); return Math.abs(w[0]-x)<34&&w[1]>y-56&&w[1]<y+14; };
+function openLand() {
+  const a=LAND[S.land], b=LAND[S.land+1]; if (!b) { open('Hof vergrößern','<p>Dein Hof hat schon die volle Größe. Mehr geht nicht!</p><button class="btn" data-a="close">Schließen</button>'); return; }
+  const neu=b[0]*b[1]-a[0]*a[1];
+  open('Hof vergrößern', `<div class="ord"><div class="row"><h3>${ic('land')} Waldstück ${S.land+1} von ${LAND.length-1}</h3><small>${ic('coin')}<b>${b[2]}</b></small></div><p>Der Wald wird gerodet, und du bekommst <b>${neu} Kacheln mehr Platz</b>. Dein Hof wächst von ${a[0]*a[1]} auf ${b[0]*b[1]} Kacheln. Alles, was schon steht, bleibt an seinem Platz.</p>${S.coins<b[2] ? `<p>Dir fehlen noch <b>${b[2]-S.coins} Münzen</b>.</p>` : ''}<button class="btn" data-a="landok" ${S.coins<b[2] ? 'disabled' : ''}>Kaufen und roden</button></div>`); }
+function buyLand() {
+  const a=LAND[S.land], b=LAND[S.land+1]; if (!b||S.coins<b[2]) return; S.coins-=b[2]; S.land++; close(); setLand(); rebuild();
+  const wide=b[0]>a[0], l=[]; for (let i=0;i<22;i++) l.push(wide ? [a[0]+Math.random()*(b[0]-a[0]),Math.random()*b[1]] : [Math.random()*b[0],a[1]+Math.random()*(b[1]-a[1])]); l.sort((p,q) => p[0]+p[1]-q[0]-q[1]); if (!still) felling={t:now()+500,l};
+  const q=wide ? P((a[0]+b[0])/2,b[1]/2) : P(b[0]/2,(a[1]+b[1])/2); cam.x=q[0]; cam.y=q[1]; clampCam(); cnt('land'); sfx('level'); hud(); save(); toast(`Dein Hof hat jetzt ${b[0]*b[1]} Kacheln Platz!`);
+}
 /* ----- Figuren, die herumlaufen ----- */
 const walkers = [{k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}];
 const van = {t:0};
 function walk(m,dt) {
   if (m.wait>0) { m.wait-=dt; return; }
   const dx=m.tx-m.x, dy=m.ty-m.y, l=Math.hypot(dx,dy);
-  if (l<.05) { const cx=Math.floor(m.x), cy=Math.floor(m.y), opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b]) => { const X=cx+a,Y=cy+b,o=at(X,Y); return X>=0&&Y>=0&&X<N&&Y<N&&(!o||o.k==='weg'||o.k==='sandweg'); });
-    if (!opts.length) { const o=at(cx,cy); if (o&&THINGS[o.k].h) for (let i=0;i<40;i++) { const X=Math.random()*N|0,Y=Math.random()*N|0; if (!at(X,Y)) { m.x=m.tx=X+.5; m.y=m.ty=Y+.5; break; } } m.wait=1; return; }
+  if (l<.05) { const cx=Math.floor(m.x), cy=Math.floor(m.y), opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b]) => { const X=cx+a,Y=cy+b,o=at(X,Y); return X>=0&&Y>=0&&X<NX&&Y<NY&&(!o||o.k==='weg'||o.k==='sandweg'); });
+    if (!opts.length) { const o=at(cx,cy); if (o&&THINGS[o.k].h) for (let i=0;i<40;i++) { const X=Math.random()*NX|0,Y=Math.random()*NY|0; if (!at(X,Y)) { m.x=m.tx=X+.5; m.y=m.ty=Y+.5; break; } } m.wait=1; return; }
     const keep=opts.find(o => m.dir&&o[0]===m.dir[0]&&o[1]===m.dir[1]); m.dir = keep&&Math.random()<.7 ? keep : rnd(opts); m.tx=cx+m.dir[0]+.5; m.ty=cy+m.dir[1]+.5; if (Math.random()<.2) m.wait=1+Math.random()*3; return; }
   m.x+=dx/l*m.sp*dt; m.y+=dy/l*m.sp*dt; m.flip = dx-dy<-.01; m.step=(m.step||0)+dt;
 }
@@ -532,6 +554,7 @@ function wish(x,y,k,n,T) {          // Tiere zeigen, was sie fressen möchten
 const isAnimal = t => t.k==='huehner'||t.k==='kuehe';
 const fodder = t => Object.entries(ITEMS[t.k==='huehner' ? 'ei' : 'milch'].in)[0];
 function bed(t) { const seen=new Set([t]), todo=[t]; while (todo.length) { const f=todo.pop(); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const o=at(f.x+a,f.y+b); if (o&&o.k==='feld'&&!seen.has(o)) { seen.add(o); todo.push(o); } } } return [...seen]; }
+let bedT=0, bedL=[];
 function beds(T) { const done=new Set(), out=[]; for (const t of order) { if (t.k!=='feld'||done.has(t)) continue; const all=bed(t), by={}; all.forEach(f => { done.add(f); if (f.crop&&T-f.t<ITEMS[f.crop].t*1000) (by[f.crop]=by[f.crop]||[]).push(f); }); for (const k in by) { const l=by[k], n=l.length, rest=Math.max(...l.map(f => ITEMS[k].t-(T-f.t)/1000)); out.push([l.reduce((a,f) => a+f.x,0)/n+.5, l.reduce((a,f) => a+f.y,0)/n+.5, rest, 1-rest/ITEMS[k].t]); } } return out; }
 function drawThing(t,T) {
   const g=ctx, [x,y]=P(t.x,t.y), c=t.c||0;
@@ -557,16 +580,18 @@ function frame(ts) {
   g.setTransform(DPR,0,0,DPR,0,0); g.fillStyle='#79b548'; g.fillRect(0,0,W,H);
   g.translate(W/2,H/2); g.scale(cam.z,cam.z); g.translate(-cam.x,-cam.y);
   g.drawImage(ground.c,-ground.ox,-ground.oy,ground.w,ground.h);
-  flat(g,-40,N+.45,80+N,1.5,'#b58e58'); flat(g,-40,N+.55,80+N,1.3,'#d8b67c'); flat(g,-40,N+1.12,80+N,.1,'#c5a063');
-  if (mode&&(mode.m==='edit'||mode.m==='place')) { g.strokeStyle='rgba(255,255,255,.4)'; g.lineWidth=1.2; g.beginPath(); for (let i=0;i<=N;i++) { g.moveTo(...P(i,0)); g.lineTo(...P(i,N)); g.moveTo(...P(0,i)); g.lineTo(...P(N,i)); } g.stroke(); }
+  flat(g,-40,NY+.45,80+NX,1.5,'#b58e58'); flat(g,-40,NY+.55,80+NX,1.3,'#d8b67c'); flat(g,-40,NY+1.12,80+NX,.1,'#c5a063');
+  if (mode&&(mode.m==='edit'||mode.m==='place')) { g.strokeStyle='rgba(255,255,255,.4)'; g.lineWidth=1.2; g.beginPath(); for (let i=0;i<=NX;i++) { g.moveTo(...P(i,0)); g.lineTo(...P(i,NY)); } for (let i=0;i<=NY;i++) { g.moveTo(...P(0,i)); g.lineTo(...P(NX,i)); } g.stroke(); }
   const slots=walkers.map(m => { if (!still) walk(m,dt); let at=-1; order.forEach((o,i) => { const f=o.x+o.w<=m.x||o.y+o.d<=m.y, b=m.x<o.x||m.y<o.y; if (f&&!b || (!THINGS[o.k].h && m.x>=o.x&&m.y>=o.y)) at=i; }); return at; });
   const put = i => walkers.forEach((m,j) => { if (slots[j]!==i) return; const mv=m.wait<=0, f=mv&&((m.step*5|0)%2), p=P(m.x,m.y); blit(g,small(m.k+f,G=>girl(G,f)),p[0],p[1]-(f?1.5:0),m.flip); });
-  put(-1); order.forEach((t,i) => { if (!(mode&&mode.drag&&mode.sel===t)) drawThing(t,T); put(i); });
+  const vx=W/2/cam.z+30, vy=H/2/cam.z+30, seen=t => { const [x,y]=P(t.x,t.y); return x+t.w*TW>cam.x-vx&&x-t.d*TW<cam.x+vx&&y+(t.w+t.d)*TH+90>cam.y-vy&&y-150<cam.y+vy; };
+  put(-1); order.forEach((t,i) => { if (!(mode&&mode.drag&&mode.sel===t)&&seen(t)) drawThing(t,T); put(i); });
+  landScene(T);
   // Lieferwagen
-  { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,N+.7)); }
+  { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,NY+.7)); }
   // Blasen
-  if (!mode) for (const t of order) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h+18); if (k) bubble(x,y,k,AT); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
-  if (!mode) for (const [a,b,rest,f] of beds(T)) pill(...P(a,b,30),clock(rest),f);
+  if (!mode) for (const t of order) if (THINGS[t.k].h>4&&seen(t)) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h+18); if (k) bubble(x,y,k,AT); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
+  if (!mode) if (T-bedT>300||T<bedT) { bedT=T; bedL=beds(T); } if (!mode) for (const [a,b,rest,f] of bedL) pill(...P(a,b,30),clock(rest),f);
   if (seedAt) bed(seedAt).forEach(f => { if (!f.crop) flat(g,f.x+.04,f.y+.04,.92,.92,'rgba(255,240,120,.45)'); });
   { const q=tourTarget(); if (q&&$('veil').hidden&&!seedAt) { const [x,y]=P(q[0],q[1],q[2]), b=Math.abs(Math.sin(AT/280))*12; poly(g,[[x-10,y-52-b],[x+10,y-52-b],[x+10,y-32-b],[x+22,y-32-b],[x,y-8-b],[x-22,y-32-b],[x-10,y-32-b]],'#fff'); poly(g,[[x-7,y-49-b],[x+7,y-49-b],[x+7,y-29-b],[x+14,y-29-b],[x,y-13-b],[x-14,y-29-b],[x-7,y-29-b]],'#d8413f'); } }
   // Auswahl und Vorschau
@@ -649,7 +674,7 @@ function up(e) {
   if ((g.act==='place'||g.act==='put')&&mode) { const q=mode.ghost; mode.ghost=null; if (q&&!c&&!g.painted&&!place(mode.k,...q)&&!free(mode.k,...q)) toast('Hier ist kein Platz.'); }
   else if (g.act==='move'&&mode&&mode.drag) { const t=mode.sel; mode.drag=false; if (!c&&free(t.k,mode.gx,mode.gy,t)) { t.x=mode.gx; t.y=mode.gy; rebuild(); sfx('place'); later(); } else toast('Hier ist kein Platz.'); }
   else if (mode&&mode.m==='edit') { if (!g.moved&&!c&&g.act==='pan') { mode.sel=g.hit; if (g.hit) sfx('plant'); toolbar(); } }
-  else if (g.act==='pan'&&!g.moved&&!c) { const t=pick(...g.w); if (!mode||t&&t.k==='feld') tap(t); }
+  else if (g.act==='pan'&&!g.moved&&!c) { if (!mode&&onSign(g.w)) { openLand(); return; } const t=pick(...g.w); if (!mode||t&&t.k==='feld') tap(t); }
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel', e => { e.preventDefault(); const w=toWorld(e.clientX,e.clientY); cam.z*=e.deltaY<0?1.12:.89; clampCam(); cam.x=w[0]-(e.clientX-W/2)/cam.z; cam.y=w[1]-(e.clientY-H/2)/cam.z; clampCam(); },{passive:false});
@@ -690,7 +715,7 @@ const TOUR = [
 ];
 const tourAt = id => TOUR.findIndex(q => q.id===id);
 function addBoard() {          // Auftragstafel auf einen freien Platz in der Nähe des Hauses stellen
-  if (owns('brett')) return; let b=null; for (let x=0;x<N;x++) for (let y=0;y<N;y++) if (!at(x,y)) { const d=Math.hypot(x-3,y-5); if (!b||d<b[2]) b=[x,y,d]; }
+  if (owns('brett')) return; let b=null; for (let x=0;x<NX;x++) for (let y=0;y<NY;y++) if (!at(x,y)) { const d=Math.hypot(x-3,y-5); if (!b||d<b[2]) b=[x,y,d]; }
   if (b) { S.things.push({k:'brett',x:b[0],y:b[1],c:0}); rebuild(); } }
 const gift = k => { if (!owns(k)&&!(S.box[k]>0)) S.box[k]=1; };
 function tourPrep() {          // legt bereit, was der aktuelle Schritt braucht
@@ -706,7 +731,7 @@ function tourShow() {
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
 function tourCheck() { tourPrep(); let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { tourPrep(); sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Ab Level 2. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Ab Level 2. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['land','<b>Mehr Platz:</b> Unter „Kaufen“ kannst du Waldstücke dazukaufen. Oder du tippst das Schild rechts am Waldrand an.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story||o.guide?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
@@ -760,7 +785,7 @@ let tab=1;
 const placed = k => S.things.filter(t => t.k===k).length;
 function openShop() { const l=level(), names=['Hof','Deko','Besonderes'];
   const items=Object.entries(THINGS).filter(([k,T]) => S.box[k]>0 ? (T.gift ? tab===2 : T.tab===tab) : T.tab===tab&&T.lv<20&&!(T.uni&&owns(k)));
-  open('Kaufen', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'ab Level '+T.lv : ic(T.star?'star':'coin')+(T.star||T.cost)}</small>${placed(k) ? `<span class="stk">${placed(k)} auf dem Hof</span>` : ''}</button>`; }).join('')}</div>`, openShop); }
+  open('Kaufen', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${tab===0&&LAND[S.land+1] ? (b => `<button class="card ${S.coins<b[2] ? 'off' : ''}" data-a="land">${ic('land','')}<b>Hof vergrößern</b><small>${ic('coin')+b[2]}</small></button>`)(LAND[S.land+1]) : ''}${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'ab Level '+T.lv : ic(T.star?'star':'coin')+(T.star||T.cost)}</small>${placed(k) ? `<span class="stk">${placed(k)} auf dem Hof</span>` : ''}</button>`; }).join('')}</div>`, openShop); }
 function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => ITEMS[k]&&(n>0||wanted(k))); open('Vorrat', (l.length ? `<div class="grid">${l.map(([k,n]) => `<div class="card">${ic(k,'')}<b>${ITEMS[k].name}</b>${stockHtml(k)}</div>`).join('')}</div>` : '<p>Dein Vorrat ist leer. Ernte zuerst ein Feld!</p>')); }
 /* Menü hinter dem Hofschild oben links (auch über das Bauernhaus erreichbar) */
 function openFarm() {
@@ -806,14 +831,14 @@ function openFarms() {
     return `<div class="ord" ${i===cur?'style="background:#e4f4d3;border-color:#b9dc94"':''}><h3>${esc(o.farm)}</h3><small style="justify-content:flex-start">Level ${l}, ${o.coins} Münzen, ${o.done} ${o.done===1?'Auftrag':'Aufträge'} geliefert</small><div class="row" style="margin-top:8px">${i===cur ? '<b>Diesen Hof spielst du gerade.</b>' : `<button class="btn n" data-a="slotdel:${i}">Löschen</button><button class="btn" data-a="slot:${i}">Spielen</button>`}</div></div>`; }).join('')); }
 function useFarm(s,i) {          // Hof wechseln: erst den jetzigen sichern, dann umschalten
   if (S.farm&&!save()) { toast('Das Speichern hat nicht geklappt. Du bleibst auf diesem Hof.'); return false; }
-  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; setMode(null); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
+  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; felling=null; setMode(null); setLand(); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
 function openWelcome() { const other=[0,1,2].some(i => i!==cur&&readSlot(i)); open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><div class="row"><button class="btn" data-a="start">Los gehts!</button>${other ? '<button class="btn n" data-a="farms">Zurück zu meinen Höfen</button>' : ''}</div>`); }
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
 let loaded=null;
 const ACT = {
   close, shopen(){ openShelf(); }, shpick(i){ pickShelf(+i); }, shput(v){ const [i,k]=v.split(','); shelfAdd(+i,k,Math.min(5,Math.max(1,have(k)-wanted(k)))); openShelf(); }, shadd(v){ const [i,n]=v.split(',').map(Number), x=S.shop.slots[i]; if (x) shelfAdd(i,x.k,n); openShelf(true); },
-  shback(i){ const x=S.shop.slots[+i]; if (x) { S.inv[x.k]=have(x.k)+x.n; S.shop.slots[+i]=null; sfx('pick'); later(); } openShelf(true); }, help:openHelp, tour(){ const q=TOUR[S.tour]; if (!q) return; if (q.go) { tourPrep(); cam.x=0; cam.y=250; clampCam(); setMode({m:'place',k:q.go}); return; } if (q.id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); },
+  shback(i){ const x=S.shop.slots[+i]; if (x) { S.inv[x.k]=have(x.k)+x.n; S.shop.slots[+i]=null; sfx('pick'); later(); } openShelf(true); }, land:openLand, landok:buyLand, help:openHelp, tour(){ const q=TOUR[S.tour]; if (!q) return; if (q.go) { tourPrep(); cam.x=0; cam.y=250; clampCam(); setMode({m:'place',k:q.go}); return; } if (q.id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); },
   tourend(){ const fehlt=['huehner','baeckerei'].filter(k => !owns(k)); fehlt.forEach(gift); S.tour=-1; if (S.orders[0]&&S.orders[0].guide) S.orders[0]=null; refill(); tab=fehlt.length ? 0 : 1; hud(); save(); toast(fehlt.length ? `${fehlt.map(k => THINGS[k].name).join(' und ')} ${fehlt.length>1?'liegen':'liegt'} für dich unter Kaufen bereit.` : 'Die Anleitung findest du im Menü oben links.'); },
   done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
   no(l){ toast('Das gibt es ab Level '+l+'.'); }, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
@@ -846,7 +871,7 @@ const NOTES={pick:[660,880],plant:[330],place:[220,330],deliver:[523,659,784],le
 function sfx(k) { if (!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o=ac.createOscillator(), v=ac.createGain(), t=ac.currentTime+i*.09; o.type='triangle'; o.frequency.value=f; v.gain.setValueAtTime(.13,t); v.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.22); }); }
 
 /* ================= 7. START ================= */
-rebuild(); refill(); makeGround(); shopTick(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
+setLand(); rebuild(); refill(); shopTick(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
 document.addEventListener('visibilitychange',() => { if (document.hidden) save(); else if (now()-verLast>60000) checkVersion(); }); addEventListener('pagehide',save);
 hud(); setInterval(hud,1500); if (!S.farm) openWelcome();
 else if (S.seen!==VERSION) { S.seen=VERSION; save(); open('Neu in Version '+VERSION, newsHtml(NEWS[0])+'<button class="btn" data-a="close">Weiterspielen</button>'); }
