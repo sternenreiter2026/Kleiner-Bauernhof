@@ -122,8 +122,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '1.8';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.0';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.0', '2. Januar 2027', ['Jetzt passen bis zu 3 Höfe auf ein Gerät. Du findest sie im Menü unter „Meine Höfe“.', 'Ein neuer Hof beginnt klein, und du baust ihn mit Oma Erna selbst auf.']],
   ['1.8', '2. Januar 2027', ['Die Anleitung erklärt jetzt, wie Beete funktionieren.']],
   ['1.7', '2. Januar 2027', ['Fehler behoben: Der Hof wird wieder angezeigt.']],
   ['1.6', '2. Januar 2027', ['Im Menü steht jetzt, mit welcher Version du spielst.', 'Neue Versionen werden automatisch geladen.']],
@@ -237,6 +238,7 @@ const IC = {
   marmelade:'<path d="M10 14h28v26a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#c9263a"/><path d="M8 5h32v9H8z" fill="#f6ead0"/><path d="M8 5h6v9H8zM20 5h6v9h-6zM32 5h6v9h-6z" fill="#e88" /><path d="M14 22h20v13H14z" fill="#fff6dc"/><path d="M24 33c-5-3-5-8 0-7 5-1 5 4 0 7z" fill="#e5383b"/>',
   erna:'<circle cx="24" cy="24" r="23" fill="#bfe3a0"/><circle cx="24" cy="7" r="6" fill="#d9d6d2"/><path d="M6 47c0-11 8-15 18-15s18 4 18 15z" fill="#8a5bb8"/><path d="M15 34l9 8 9-8 3 3-12 10-12-10z" fill="#fff"/><circle cx="24" cy="23" r="12" fill="#ffdcbc"/><path d="M11 22c0-15 26-15 26 0-4-6-8-8-13-8s-9 2-13 8z" fill="#e9e6e2"/><g fill="none" stroke="#6b3c20" stroke-width="1.5"><circle cx="19" cy="23" r="4"/><circle cx="29" cy="23" r="4"/><path d="M23 23h2M20 30c2 2.500 6 2.500 8 0" stroke-linecap="round"/></g><circle cx="19" cy="23" r="1.300" fill="#3a2312"/><circle cx="29" cy="23" r="1.300" fill="#3a2312"/><circle cx="15" cy="28" r="2" fill="#ffb3a0"/><circle cx="33" cy="28" r="2" fill="#ffb3a0"/>',
   menu:'<g stroke="#fff6dc" stroke-width="6" stroke-linecap="round"><path d="M8 12h32M8 24h32M8 36h32"/></g>',
+  hof:'<path d="M10 22h28v21H10z" fill="#fdf3dc"/><path d="M24 4L4 24h40z" fill="#d9483b"/><path d="M10 32h28M17 24v19M31 24v19" stroke="#6a3f26" stroke-width="2.500"/><path d="M20 31h8v12h-8z" fill="#3f7a5a"/>',
   pen:'<path d="M8 40l3-11L32 8l8 8-21 21z" fill="#ffc933"/><path d="M28 12l8 8 4-4-8-8z" fill="#d9483b"/><path d="M8 40l3-11 8 8z" fill="#ffe3bd"/><path d="M8 40l1.500-5 3.500 3.500z" fill="#4a2b17"/>',
   book:'<path d="M5 9c7-3 14-2 19 2v31c-5-4-12-5-19-2zM43 9c-7-3-14-2-19 2v31c5-4 12-5 19-2z" fill="#fff" stroke="#3f83c4" stroke-width="3.500" stroke-linejoin="round"/><path d="M10 17c3-1 6-1 9 1M10 25c3-1 6-1 9 1M29 18c3-2 6-2 9-1M29 26c3-2 6-2 9-1" stroke="#9dbdd0" stroke-width="2.500" fill="none"/>',
   ton:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#8a5bb8"/><path d="M31 17c4 4 4 10 0 14M36 11c8 7 8 19 0 26" stroke="#8a5bb8" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -256,28 +258,38 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{weizen:4}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, ver:2, seen:VERSION};
+  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, ver:3, seen:VERSION};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
-  add('haus',1,1); add('brett',3,5); add('baeckerei',6,2); add('huehner',1,6,{c:2});
-  for (let x=5;x<8;x++) for (let y=6;y<8;y++) add('feld',x,y,{crop:'weizen',t:now()-20000});
-  for (let y=4;y<11;y++) add('sandweg',4,y); add('sandweg',5,4); add('sandweg',6,4);
-  add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('busch',4,2); add('blumen',0,4); add('blumen',3,4,{c:2}); add('apfelbaum',11,10); add('busch',12,8);
+  add('haus',1,1); for (let x=5;x<7;x++) for (let y=6;y<8;y++) add('feld',x,y);
+  add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('apfelbaum',11,10); add('busch',12,8);
   return s;
 }
 // Alte Spielstände anpassen: Der frühere Stall wird zum Baumhaus (gleiche Größe, gleicher Platz)
 function migrate(s) {
+  if (s.ver!==3) { if (s.farm && 'tour' in s) s.tour = -1; s.ver = 3; }      // alte Höfe haben schon alles, der neue Aufbau-Guide passt dort nicht
   if (!('seen' in s)) s.seen = s.farm ? '' : VERSION;
-  if (s.farm && !('tour' in s)) { s.tour = -1; s.ver = 1; }     // wer schon spielt, bekommt statt der Führung die Neuigkeiten
+  if (s.farm && !('tour' in s)) { s.tour = -1; }     // wer schon spielt, bekommt statt der Führung die Neuigkeiten
   s.things.forEach(t => { if (t.k==='stall') t.k = 'baumhaus'; });
   if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
   if (s.story===1 && Array.isArray(s.orders)) s.orders = s.orders.map(o => o && o.story && o.who!==STORIES[1].steps[0].who ? null : o);
 }
 function load(txt) {
-  try { const s = JSON.parse(txt); if (s && Array.isArray(s.things)) migrate(s); if (s && Array.isArray(s.things) && s.things.length && s.things.every(t => THINGS[t.k]) && s.inv && Array.isArray(s.orders)) return Object.assign(fresh(), s); } catch (e) {}
+  try { const s = JSON.parse(txt); if (s && s.ver!==3 && !s.farm) return null; if (s && Array.isArray(s.things)) migrate(s); if (s && Array.isArray(s.things) && s.things.length && s.things.every(t => THINGS[t.k]) && s.inv && Array.isArray(s.orders)) return Object.assign(fresh(), s); } catch (e) {}
   return null;
 }
-function save() { try { localStorage.setItem(SAVE, JSON.stringify(S, (k,v) => k==='id' ? undefined : v)); } catch (e) {} }
-{ let t = null; try { t = localStorage.getItem(SAVE); } catch (e) {} S = load(t) || fresh(); }
+/* Drei Höfe pro Gerät. Hof 1 behält den alten Speichernamen, damit nichts verloren geht. */
+const SLOTS = 3, slotKey = i => i ? SAVE+'-hof'+(i+1) : SAVE;
+const pack = o => JSON.stringify(o, (k,v) => k==='id' ? undefined : v);
+const getRaw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const putRaw = (k,t) => { try { localStorage.setItem(k,t); return localStorage.getItem(k)===t; } catch (e) { return false; } };
+const readSlot = i => { const t=getRaw(slotKey(i)); return t ? load(t) : null; };
+let cur = 0;
+function save() { return S.farm ? putRaw(slotKey(cur), pack(S)) : false; }          // ein Hof ohne Namen wird noch nicht gespeichert
+{ const old=getRaw(SAVE+'-alt');                                                    // früher aufgehobener Hof zieht auf einen freien Platz
+  if (old&&load(old)?.farm) { const f=[1,2].find(i => !getRaw(slotKey(i))); if (f&&putRaw(slotKey(f),old)) try { localStorage.removeItem(SAVE+'-alt'); } catch (e) {} } }
+cur = Math.min(SLOTS-1, Math.max(0, +getRaw(SAVE+'-aktiv')||0));
+if (!readSlot(cur)) { const raw=getRaw(slotKey(cur)); if (raw&&raw.includes('"farm":"')&&!raw.includes('"farm":""')) putRaw(slotKey(cur)+'-defekt',raw); const f=[0,1,2].find(readSlot); if (f!==undefined) cur=f; }
+S = readSlot(cur) || fresh();
 try { navigator.storage?.persist?.().catch(()=>{}); } catch (e) {}
 
 const level = () => { let l = 1; while (l < LEVEL.length && S.xp >= LEVEL[l]) l++; return l; };
@@ -303,7 +315,7 @@ function newOrder(slot) {
 function price(o) { let v = 0; for (const k in o.need) v += ITEMS[k].v*o.need[k]; o.coins = Math.round(v*1.3)+4; o.xp = Math.round(v/4)+4; o.stars = o.story ? 2 : 1; return o; }
 function refill() {
   for (let i=0;i<3;i++) if (!S.orders[i]) S.orders[i] = newOrder(i);
-  if (!S.orders.some(o => o.story)) { const o = newOrder(0); if (o.story) S.orders[0] = o; }
+  if (!S.orders.some(o => o.story)&&!S.orders[0].guide) { const o = newOrder(0); if (o.story) S.orders[0] = o; }
 }
 function gainXp(n) {
   const a = level(); S.xp += n; const b = level();
@@ -548,8 +560,8 @@ const isRipe = t => t.k==='feld'&&t.crop&&now()-t.t>=ITEMS[t.crop].t*1000;
 function harvest(t) { S.inv[t.crop]=(S.inv[t.crop]||0)+2; pop(t.x+.5,t.y+.5,t.crop,2); S.xp<3&&0; t.crop=null; cnt('harvest'); sfx('pick'); later(); }
 function plant(t,k) { t.crop=k; t.t=now(); cnt('plant'); sfx('plant'); later(); }
 let lt; const later = () => { hud(); clearTimeout(lt); lt=setTimeout(save,300); };
-function startJob(t,k) { const I=ITEMS[k]; t.q=t.q||[]; if (!has(I.in)||t.q.length>=(I.n?1:3)) return false; take(I.in); const s=Math.max(now(), t.q.length ? t.q[t.q.length-1].e : 0); t.q.push({k,s,e:s+I.t*1000}); cnt(k); sfx('plant'); later(); return true; }
-function collect(t) { let n=0; while (t.q&&t.q.length&&now()>=t.q[0].e) { const j=t.q.shift(), a=ITEMS[j.k].n||1; S.inv[j.k]=(S.inv[j.k]||0)+a; pop(t.x+t.w/2,t.y+t.d/2,j.k,a,n++); } if (n) { sfx('pick'); later(); } return n; }
+function startJob(t,k) { const I=ITEMS[k]; t.q=t.q||[]; if (!has(I.in)||t.q.length>=(I.n?1:3)) return false; take(I.in); const s=Math.max(now(), t.q.length ? t.q[t.q.length-1].e : 0); t.q.push({k,s,e:s+(S.tour>=0 ? Math.min(I.t,10) : I.t)*1000}); cnt(k); sfx('plant'); later(); return true; }
+function collect(t) { let n=0; while (t.q&&t.q.length&&now()>=t.q[0].e) { const j=t.q.shift(), a=ITEMS[j.k].n||1; S.inv[j.k]=(S.inv[j.k]||0)+a; cnt('c_'+j.k); pop(t.x+t.w/2,t.y+t.d/2,j.k,a,n++); } if (n) { sfx('pick'); later(); } return n; }
 function tap(t) {
   if (!t) return;
   if (t.k==='feld') { if (isRipe(t)) return harvest(t); if (!t.crop) return openSeed(t); return toast(`${ITEMS[t.crop].name}: noch ${secs(ITEMS[t.crop].t-(now()-t.t)/1000)}`); }
@@ -566,7 +578,7 @@ function tap(t) {
 function place(k,x,y) {
   const T=THINGS[k]; if (!free(k,x,y)) return false;
   if (S.box[k]>0) S.box[k]--; else if (T.gift) return false; else if (T.star) { if (S.stars<T.star) { toast('Dafür brauchst du mehr Sterne.'); return false; } S.stars-=T.star; } else { if (S.coins<T.cost) { toast('Dafür brauchst du mehr Münzen.'); return false; } S.coins-=T.cost; }
-  S.things.push({k,x,y,c:0}); cnt('place'); rebuild(); refill(); sfx('place'); later(); if (T.uni) setMode(null); else toolbar(); return true;
+  S.things.push({k,x,y,c:0}); cnt('place'); if (!T.prod) cnt('deko'); rebuild(); refill(); sfx('place'); later(); if (T.uni||S.tour>=0&&T.prod) setMode(null); else toolbar(); return true;
 }
 function setMode(m) { closeSeed(); mode=m; $('nav').hidden=!!m; $('tool').hidden=!m; if (m) toolbar(); hud(); }
 function toolbar() {
@@ -634,24 +646,43 @@ function hud() {
 const needHtml = need => Object.entries(need).map(([k,n]) => { const q=S.inv[k]||0; return `<span class="${q>=n?'ok':''}">${ic(k)}${Math.min(q,n)}/${n} ${ITEMS[k].name}</span>`; }).join('');
 /* Einstiegsguide: Oma Erna führt Schritt für Schritt durch das Spiel. S.tour = aktueller Schritt, -1 = fertig */
 const nearest = f => { const t=S.things.find(f); return t&&[t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h*.7+8]; };
+const lack = n => (S.inv.weizen||0)<n ? ` Dir fehlt noch Weizen. Säe und ernte zuerst noch einmal.` : '';
 const TOUR = [
-  {id:'hi', text:() => `Willkommen auf ${esc(S.farm)}! Ich bin Oma Erna und zeige dir, wie alles geht.`, btn:'Los gehts'},
-  {id:'harvest', text:() => 'Der Weizen ist reif. Wische mit dem Finger über die Felder, um ihn zu ernten.', at:() => nearest(isRipe), ok:() => S.cnt.harvest&&!S.things.some(isRipe)},
-  {id:'sow', text:() => 'Jetzt säen wir neu. Tippe auf ein leeres Feld und dann auf den Weizen. Felder, die sich berühren, sind ein Beet und werden zusammen gesät.', at:() => nearest(t => t.k==='feld'&&!t.crop), ok:() => S.cnt.plant},
-  {id:'feed', text:() => 'Die Hühner haben Hunger. Tippe sie an: Sie fressen 2 Weizen und legen dafür Eier. Die Uhr zeigt, wie lange es dauert.', at:() => nearest(t => t.k==='huehner'), ok:() => S.cnt.ei},
-  {id:'bake', text:() => 'In der Bäckerei wird aus Weizen Brot. Tippe sie an und stelle ein Brot her.', at:() => nearest(t => t.k==='baeckerei'), ok:() => S.cnt.brot},
-  {id:'deliver', text:() => 'Opa Heinrich wartet schon auf Weizen! Öffne unten die Aufträge und tippe auf Liefern.', ok:() => S.done>0},
-  {id:'shop', text:() => 'Du hast Münzen verdient! Kauf dir im Laden etwas Schönes und stell es auf deinen Hof.', ok:() => S.cnt.place},
+  {id:'hi', text:() => `Willkommen auf ${esc(S.farm)}! Ich bin Oma Erna. Hier stehen erst das Haus und vier Felder. Den Rest bauen wir zusammen auf.`, btn:'Los gehts'},
+  {id:'sow', text:() => 'Zuerst säen wir. Tippe auf ein leeres Feld und dann auf den Weizen. Felder, die sich berühren, sind ein Beet und werden zusammen gesät.', at:() => nearest(t => t.k==='feld'&&!t.crop), ok:() => S.cnt.plant},
+  {id:'harvest', text:() => S.things.some(isRipe) ? 'Der Weizen ist reif! Wische mit dem Finger über die Felder, um ihn zu ernten.' : 'Der Weizen wächst. Die Uhr zeigt, wie lange es noch dauert.', at:() => nearest(isRipe), ok:() => S.cnt.harvest&&!S.things.some(isRipe)},
+  {id:'hen', text:() => 'Sehr gut! Jetzt bekommst du einen Hühnerhof von mir geschenkt. Such einen schönen Platz dafür aus.', btn:'Hühnerhof bauen', go:'huehner', ok:() => owns('huehner')},
+  {id:'feed', text:() => 'Die Hühner haben Hunger. Tippe sie an: Sie fressen 2 Weizen und legen dafür Eier.'+lack(2), at:() => nearest(t => t.k==='huehner'), ok:() => S.cnt.ei},
+  {id:'egg', text:() => S.things.some(t => t.k==='huehner'&&readyKey(t,now())) ? 'Die Eier sind da! Tippe den Hühnerhof an, um sie einzusammeln.' : 'Die Hühner sind fleißig. Gleich gibt es Eier.', at:() => nearest(t => t.k==='huehner'&&readyKey(t,now())), ok:() => S.cnt.c_ei},
+  {id:'bakery', text:() => 'Nun fehlt noch eine Bäckerei. Die schenke ich dir auch. Wo soll sie stehen?', btn:'Bäckerei bauen', go:'baeckerei', ok:() => owns('baeckerei')},
+  {id:'bake', text:() => 'In der Bäckerei wird aus 2 Weizen ein Brot. Tippe sie an und stelle ein Brot her.'+lack(2), at:() => nearest(t => t.k==='baeckerei'), ok:() => S.cnt.brot},
+  {id:'bread', text:() => S.things.some(t => t.k==='baeckerei'&&readyKey(t,now())) ? 'Das Brot ist fertig! Tippe die Bäckerei an, um es zu holen.' : 'Das Brot ist im Ofen. Riechst du es schon?', at:() => nearest(t => t.k==='baeckerei'&&readyKey(t,now())), ok:() => S.cnt.c_brot},
+  {id:'deliver', text:() => 'Das Brot würde ich dir gern abkaufen! Öffne unten die Aufträge und tippe auf Liefern.', ok:() => S.done>0},
+  {id:'shop', text:() => 'Du hast Münzen verdient! Kauf dir im Laden etwas Schönes und stell es auf deinen Hof.', ok:() => S.cnt.deko},
   {id:'move', text:() => 'Mit Umbauen kannst du alles verschieben und die Dächer umfärben. Das probierst du aus, wann du magst.', btn:'Verstanden'},
   {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen für den Anfang. Die Anleitung findest du immer im Menü oben links.', btn:'Danke, Oma Erna!'},
 ];
-function tourShow() { const e=$('tour'), q=TOUR[S.tour], on=!!q&&!!S.farm&&$('veil').hidden&&!mode; e.hidden=!on; document.body.dataset.tour=q&&S.farm ? q.id : ''; if (on&&e.dataset.s!==String(S.tour)) { e.dataset.s=S.tour; e.innerHTML=`${ic('erna','')}<div><p>${q.text()}</p><div class="row">${q.btn ? `<button class="btn" data-a="tour">${q.btn}</button>` : ''}${q.id==='end' ? '' : '<button class="skip" data-a="tourend">Überspringen</button>'}</div></div>`; tourLook(); } }
+const tourAt = id => TOUR.findIndex(q => q.id===id);
+function addBoard() {          // Auftragstafel auf einen freien Platz in der Nähe des Hauses stellen
+  if (owns('brett')) return; let b=null; for (let x=0;x<N;x++) for (let y=0;y<N;y++) if (!at(x,y)) { const d=Math.hypot(x-3,y-5); if (!b||d<b[2]) b=[x,y,d]; }
+  if (b) { S.things.push({k:'brett',x:b[0],y:b[1],c:0}); rebuild(); } }
+const gift = k => { if (!owns(k)&&!(S.box[k]>0)) S.box[k]=1; };
+function tourPrep() {          // legt bereit, was der aktuelle Schritt braucht
+  const q=TOUR[S.tour]; if (!S.farm) return; if (!q) { addBoard(); return; }
+  if (q.go) gift(q.go); if (S.tour>=tourAt('deliver')) addBoard();
+  if (q.id==='deliver'&&!S.done&&!(S.orders[0]&&S.orders[0].guide)) { S.orders=[price({guide:1, who:'Oma Erna', text:'Frisches Brot! Davon hätte ich gern eins.', need:{brot:1}}),null,null]; refill(); }
+}
+function tourShow() {
+  const e=$('tour'), q=TOUR[S.tour], on=!!q&&!!S.farm&&$('veil').hidden&&!mode; e.hidden=!on; document.body.dataset.tour=q&&S.farm ? q.id : '';
+  $('bO').hidden=!!q&&S.tour<tourAt('deliver'); $('bS').hidden=$('bE').hidden=!!q&&S.tour<tourAt('shop');      // Knöpfe kommen nach und nach dazu
+  if (!on) return; const t=q.text(), key=S.tour+t; if (e.dataset.s===key) return; const neu=e.dataset.n!==String(S.tour); e.dataset.s=key; e.dataset.n=S.tour;
+  e.innerHTML=`${ic('erna','')}<div><p>${t}</p><div class="row">${q.btn ? `<button class="btn" data-a="tour">${q.btn}</button>` : ''}${q.id==='end' ? '' : '<button class="skip" data-a="tourend">Überspringen</button>'}</div></div>`; if (neu) tourLook(); }
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
-function tourCheck() { let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
+function tourCheck() { tourPrep(); let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { tourPrep(); sfx('pick'); save(); } tourShow(); }
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
-function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
+function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story||o.guide?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
 let seedAt=null;
 function closeSeed() { seedAt=null; $('seed').hidden=true; $('grain').hidden=true; }
@@ -678,6 +709,7 @@ function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => n>0&&ITEM
 function openFarm() {
   const l=level(), a=LEVEL[l-1], b=LEVEL[l], n=b&&[...Object.entries(ITEMS).filter(([,i]) => i.lv===l+1).map(([,i]) => i.name), ...Object.entries(THINGS).filter(([,t]) => t.lv===l+1).map(([,t]) => t.name)];
   open(S.farm||'Menü', `<div class="lvbox"><div class="row"><b>Level ${l}</b><span>${b ? `noch ${b-S.xp} Punkte bis Level ${l+1}` : 'Höchstes Level erreicht!'}</span></div><div class="lvbar"><i style="width:${b ? Math.round((S.xp-a)/(b-a)*100) : 100}%"></i></div>${b ? (n.length ? `Dann gibt es: ${n.join(', ')}.` : `Dann gibt es ${20*(l+1)} Münzen und 1 Stern.`)+' Punkte bekommst du für Aufträge.' : ''}</div>
+  <button class="menu" data-a="farms">${ic('hof','')}<span>Meine Höfe</span></button>
   <button class="menu" data-a="help">${ic('book','')}<span>Anleitung</span></button>
   <button class="menu" data-a="rename">${ic('pen','')}<span>Hofnamen ändern</span></button>
   <button class="menu" data-a="sound">${ic(S.sound?'ton':'stumm','')}<span>Ton ist ${S.sound?'an':'aus'}</span></button>
@@ -708,16 +740,23 @@ setInterval(() => { if (document.hidden) return; if (verState==='neu') applyVers
 const newsHtml = ([v,d,l]) => `<div class="ord"><h3>Version ${v}</h3><small style="justify-content:flex-start">${d}</small>${l.map(t => `<p>${t}</p>`).join('')}</div>`;
 function openVersion() { open('Version '+VERSION, `<p id="vs">${verText()}</p><div class="row"><button class="btn n" data-a="farm">Zurück</button>${verState==='neu' ? '<button class="btn" data-a="update">Jetzt laden</button>' : ONLINE ? '<button class="btn" data-a="check">Nochmal prüfen</button>' : ''}</div><p></p>${NEWS.map(newsHtml).join('')}`); }
 function openName() { open('Hofnamen ändern', `<input id="nm" maxlength="24" value="${esc(S.farm)}" aria-label="Name des Hofs" autocomplete="off"><div class="row"><button class="btn n" data-a="farm">Zurück</button><button class="btn" data-a="name">Speichern</button></div>`); }
-function openParents() { open('Für Eltern', `<div class="ord"><h3>Spielstand sichern</h3><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></div><div class="ord"><h3>Hof neu beginnen</h3><p>Startet einen neuen Hof mit Einstiegsguide. Der jetzige Hof wird aufgehoben und lässt sich hier zurückholen.</p><div class="row"><button class="btn n" data-a="reset">Neu beginnen</button>${oldFarm() ? `<button class="btn n" data-a="back">„${esc(oldFarm().farm)}“ zurückholen</button>` : ''}</div></div><button class="btn n" data-a="farm">Zurück</button>`); }
-/* Neu beginnen: der bisherige Hof bleibt als eine Sicherung auf dem Gerät */
-function oldFarm() { try { return load(localStorage.getItem(SAVE+'-alt')); } catch (e) { return null; } }
-function keepFarm() { try { const t=JSON.stringify(S,(k,v) => k==='id' ? undefined : v); localStorage.setItem(SAVE+'-alt',t); return localStorage.getItem(SAVE+'-alt')===t; } catch (e) { return false; } }
-function useFarm(s) { S=s; van.t=0; floats.length=0; workT=null; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=''; setMode(null); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); save(); close(); hud(); if (!S.farm) openWelcome(); }
-function openWelcome() { open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><button class="btn" data-a="start">Los gehts!</button>`); }
+function openParents() { open('Für Eltern', `<div class="ord"><h3>Spielstand sichern</h3><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden. Der Hof kommt auf einen freien Platz.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></div><div class="ord"><h3>Neu anfangen</h3><p>Unter „Meine Höfe“ beginnst du einen neuen Hof, ohne den alten zu verlieren.</p><button class="btn n" data-a="farms">Meine Höfe</button></div><button class="btn n" data-a="farm">Zurück</button>`); }
+/* Meine Höfe */
+function openFarms() {
+  save(); open('Meine Höfe', '<p>Auf diesem Gerät passen 3 Höfe nebeneinander. Jeder hat seinen eigenen Spielstand.</p>'+[0,1,2].map(i => { const o=i===cur ? (S.farm ? S : null) : readSlot(i);
+    if (!o) return `<div class="ord"><div class="row"><h3>Platz ${i+1}: frei</h3><button class="btn" data-a="slotnew:${i}">Neuer Hof</button></div></div>`;
+    let l=1; while (l<LEVEL.length&&o.xp>=LEVEL[l]) l++;
+    return `<div class="ord" ${i===cur?'style="background:#e4f4d3;border-color:#b9dc94"':''}><h3>${esc(o.farm)}</h3><small style="justify-content:flex-start">Level ${l}, ${o.coins} Münzen, ${o.done} ${o.done===1?'Auftrag':'Aufträge'} geliefert</small><div class="row" style="margin-top:8px">${i===cur ? '<b>Diesen Hof spielst du gerade.</b>' : `<button class="btn n" data-a="slotdel:${i}">Löschen</button><button class="btn" data-a="slot:${i}">Spielen</button>`}</div></div>`; }).join('')); }
+function useFarm(s,i) {          // Hof wechseln: erst den jetzigen sichern, dann umschalten
+  if (S.farm&&!save()) { toast('Das Speichern hat nicht geklappt. Du bleibst auf diesem Hof.'); return false; }
+  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; setMode(null); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
+function openWelcome() { const other=[0,1,2].some(i => i!==cur&&readSlot(i)); open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><div class="row"><button class="btn" data-a="start">Los gehts!</button>${other ? '<button class="btn n" data-a="farms">Zurück zu meinen Höfen</button>' : ''}</div>`); }
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
+let loaded=null;
 const ACT = {
-  close, help:openHelp, tour(){ if (TOUR[S.tour].id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); }, tourend(){ S.tour=-1; hud(); save(); toast('Die Anleitung findest du im Menü oben links.'); },
+  close, help:openHelp, tour(){ const q=TOUR[S.tour]; if (!q) return; if (q.go) { tourPrep(); cam.x=0; cam.y=250; clampCam(); setMode({m:'place',k:q.go}); return; } if (q.id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); },
+  tourend(){ const fehlt=['huehner','baeckerei'].filter(k => !owns(k)); fehlt.forEach(gift); S.tour=-1; if (S.orders[0]&&S.orders[0].guide) S.orders[0]=null; refill(); tab=fehlt.length ? 0 : 1; hud(); save(); toast(fehlt.length ? `${fehlt.map(k => THINGS[k].name).join(' und ')} ${fehlt.length>1?'liegen':'liegt'} für dich im Laden bereit.` : 'Die Anleitung findest du im Menü oben links.'); },
   done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
   no(l){ toast('Das gibt es ab Level '+l+'.'); }, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.orders[i]=newOrder(+i); hud(); save(); openOrders(); },
@@ -727,13 +766,15 @@ const ACT = {
   color(){ const t=mode.sel; t.c=((t.c||0)+1)%THINGS[t.k].col; sfx('plant'); later(); },
   stow(){ const t=mode.sel; S.things.splice(S.things.indexOf(t),1); S.box[t.k]=(S.box[t.k]||0)+1; mode.sel=null; rebuild(); toolbar(); sfx('place'); later(); toast('Liegt in der Kiste. Du findest es im Laden wieder.'); },
   start(){ S.farm=$('nm').value.trim()||'Kleiner Bauernhof'; close(); hud(); save(); }, name(){ S.farm=$('nm').value.trim()||S.farm; hud(); save(); close(); toast('Dein Hof heißt jetzt '+S.farm+'.'); },
-  reset(){ const o=oldFarm(); open('Wirklich neu beginnen?', `<p><b>${esc(S.farm)}</b> (Level ${level()}) wird aufgehoben, und ein neuer Hof beginnt.</p>${o ? `<p>Achtung: Der früher aufgehobene Hof <b>${esc(o.farm)}</b> wird dabei überschrieben.</p>` : ''}<div class="row"><button class="btn" data-a="close">Abbrechen</button><button class="btn n" data-a="resetok">Neu beginnen</button></div>`); },
-  resetok(){ if (!keepFarm()) { toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); return; } useFarm(fresh()); },
-  back(){ const o=oldFarm(); if (!o) return; open('Hof zurückholen?', `<p><b>${esc(o.farm)}</b> kommt zurück. Der jetzige Hof <b>${esc(S.farm)}</b> wird dafür aufgehoben.</p><div class="row"><button class="btn n" data-a="close">Abbrechen</button><button class="btn" data-a="backok">Zurückholen</button></div>`); },
-  backok(){ const o=oldFarm(); if (o&&keepFarm()) useFarm(o); else toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); },
+  farms:openFarms, slot(i){ const o=readSlot(+i); if (o) useFarm(o,+i); else openFarms(); }, slotnew(i){ if (+i===cur&&!S.farm) openWelcome(); else if (!readSlot(+i)) useFarm(fresh(),+i); },
+  slotdel(i){ const o=readSlot(+i); if (!o||+i===cur) return openFarms(); open('Hof löschen?', `<p><b>${esc(o.farm)}</b> wird mit allem gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="btn" data-a="farms">Behalten</button><button class="btn n" data-a="slotdelok:${i}">Löschen</button></div>`); },
+  slotdelok(i){ if (+i!==cur) try { localStorage.removeItem(slotKey(+i)); } catch (e) {} openFarms(); },
   sound(){ S.sound=S.sound?0:1; save(); audio(); sfx('pick'); openFarm(); }, rename:openName, parents:openParents, version:openVersion, update(){ applyVersion(true); }, async check(){ verState='wait'; verShow(); await checkVersion(); if ($('ttl').textContent==='Version '+VERSION&&!$('veil').hidden) openVersion(); },
   export(){ save(); const t=$('code'); t.value=enc(JSON.stringify(S)); t.select(); const m=s => $('imsg')&&($('imsg').textContent=s); navigator.clipboard?.writeText(t.value).then(() => m('Kopiert.'),() => m('Bitte den markierten Text von Hand kopieren.')); },
-  import(){ let s=null; try { s=load(dec($('code').value)); } catch (e) {} if (!s) return $('imsg').textContent='Dieser Text ist kein gültiger Spielstand. Es wurde nichts verändert.'; S=s; rebuild(); refill(); hud(); save(); close(); toast('Spielstand geladen.'); },
+  import(){ let s=null; try { s=load(dec($('code').value)); } catch (e) {} if (!s||!s.farm) return $('imsg').textContent='Dieser Text ist kein gültiger Spielstand. Es wurde nichts verändert.';
+    const f=[0,1,2].find(i => i!==cur&&!readSlot(i)); if (f!==undefined) { if (useFarm(s,f)) toast(`${s.farm} geladen.`); return; }
+    loaded=s; open('Alle Plätze sind belegt', `<p>Soll <b>${esc(s.farm)}</b> den jetzigen Hof <b>${esc(S.farm)}</b> ersetzen? Der jetzige Hof ist dann weg.</p><div class="row"><button class="btn" data-a="parents">Abbrechen</button><button class="btn n" data-a="importok">Ersetzen</button></div>`); },
+  importok(){ const s=loaded; loaded=null; if (s) { S.farm=''; useFarm(s,cur); toast(`${s.farm} geladen.`); } },
 };
 document.addEventListener('click', e => { const b=e.target.closest('[data-a]'); if (!b||b.disabled) return; audio(); const [f,v]=b.dataset.a.split(':'); ACT[f](v); });
 $('x').onclick=close; $('veil').addEventListener('click', e => { if (e.target.id==='veil'&&S.farm) close(); });
