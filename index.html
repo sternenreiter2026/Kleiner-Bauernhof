@@ -130,8 +130,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '2.9';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.10';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.10', '2. Januar 2027', ['Opas Schafweide steht bei der Bank zum Verkauf. Die Schafe fressen Mais und geben Wolle.', 'Neu: Weberei für Stoff und Wolldecken, Schneiderei für Pullover.', 'Protz versucht es mit einem Trick.']],
   ['2.9', '2. Januar 2027', ['Träger helfen dir jetzt! Bau ein Trägerhaus, und zwei Träger sammeln fertige Waren ein, ernten reife Felder und füttern die Tiere.', 'Träger essen Brot, aber nur, wenn sie arbeiten: eines für fünf Gänge. Ohne Brot laufen sie langsamer.', 'Auf Steinwegen laufen die Träger schneller.']],
   ['2.8', '2. Januar 2027', ['Opas Obstwiese steht bei der Bank zum Verkauf. Ihre Apfelbäume tragen immer wieder, ganz ohne Säen.', 'Neu: Mosterei für Apfelsaft, und Apfelkuchen in der Bäckerei.', 'Gutsbesitzer Protz lässt sich zum ersten Mal blicken.']],
   ['2.7', '2. Januar 2027', ['Fenster gehen nach dem Antippen nicht mehr von selbst wieder zu. Das traf vor allem das Försterhaus.', 'Knöpfe reagieren zuverlässig, auch während gerade etwas hergestellt wird.']],
@@ -180,6 +181,10 @@ const ITEMS = {
   mehl:      {name:'Mehl', v:33, lv:1, op:2, t:40, at:'kmuehle', in:{weizen:3}},
   nudeln:    {name:'Nudeln', v:88, lv:1, op:2, t:60, at:'nudel', in:{mehl:1, ei:2}},
   auflauf:   {name:'Nudelauflauf', v:298, lv:1, op:2, t:100, at:'nudel', in:{nudeln:1, tomate:2, kaese:1}},
+  wolle:     {name:'Wolle', v:21, lv:1, op:4, t:75, at:'schafe', in:{mais:2}, n:3},
+  stoff:     {name:'Stoff', v:102, lv:1, op:4, t:80, at:'weber', in:{wolle:2}},
+  decke:     {name:'Wolldecke', v:159, lv:1, op:4, t:100, at:'weber', in:{wolle:4}},
+  pullover:  {name:'Pullover', v:300, lv:1, op:4, t:120, at:'schneider', in:{stoff:2}},
   apfel:     {name:'Äpfel', v:13, lv:1, op:3, t:120, at:'obst', in:{}, n:6},
   apfelsaft: {name:'Apfelsaft', v:88, lv:1, op:3, t:70, at:'most', in:{apfel:3}},
   akuchen:   {name:'Apfelkuchen', v:196, lv:1, op:3, t:110, at:'baeckerei', in:{apfel:3, mehl:2, ei:1}},
@@ -202,6 +207,9 @@ const THINGS = {
   nudel:     {name:'Nudelküche', w:2, d:2, h:80, cost:1500, lv:1, op:2, tab:0, col:5, prod:1, uni:1},
   obst:      {name:'Obstwiese', w:2, d:2, h:66, cost:900, lv:1, op:3, tab:0, prod:1},
   most:      {name:'Mosterei', w:2, d:2, h:80, cost:2500, lv:1, op:3, tab:0, col:5, prod:1, uni:1},
+  schafe:    {name:'Schafweide', w:3, d:2, h:36, cost:1500, lv:1, op:4, tab:0, prod:1},
+  weber:     {name:'Weberei', w:2, d:2, h:80, cost:4000, lv:1, op:4, tab:0, col:5, prod:1, uni:1},
+  schneider: {name:'Schneiderei', w:2, d:2, h:80, cost:6000, lv:1, op:4, tab:0, col:5, prod:1, uni:1},
   traeger:   {name:'Trägerhaus', w:2, d:2, h:80, cost:800, lv:2, tab:0, col:5, prod:1},
   weg:       {name:'Steinweg', w:1, d:1, h:0, cost:3, lv:1, tab:1, paint:1},
   sandweg:   {name:'Sandweg', w:1, d:1, h:0, cost:2, lv:1, tab:1, paint:1},
@@ -233,11 +241,13 @@ const OPA = [
    text:['Die Mühle! Hier habe ich deine Oma kennengelernt. Ihr Kleid war ganz weiß vom Mehl.','Das Wasserrad dreht sich wieder. Hörst du es klappern?','Mit dem Mehl kannst du Nudeln machen und in der Bäckerei sogar Pizza backen.']},
   {name:'Obstwiese', preis:20000, haus:4, gift:'obst', icon:'apfel', bringt:'Opas Obstwiese geschenkt, dazu darfst du eine Mosterei bauen. Neue Waren: Äpfel, Apfelsaft und Apfelkuchen.',
    text:['Siehst du den knorrigen Baum da hinten? Den habe ich gepflanzt, als ich so klein war wie ein Gartenzwerg.',['protz','Moment mal! Protz mein Name, Gutsbesitzer. Auf dieser Wiese sollte mein neuer Goldfischteich entstehen! Das nächste Stück schnappe ich mir, verlass dich drauf!'],'Ach, der Protz. Der poltert nur. Die Bäume tragen von ganz allein, du musst nur pflücken. Und aus Äpfeln wird der beste Kuchen der Welt.']},
-  {name:'Schafweide', preis:40000, haus:5, bald:1}, {name:'Bienengarten', preis:60000, haus:5, bald:1},
+  {name:'Schafweide', preis:40000, haus:5, gift:'schafe', icon:'wolle', bringt:'Opas Schafweide mit Schafen geschenkt, dazu darfst du eine Weberei und eine Schneiderei bauen. Neue Waren: Wolle, Stoff, Wolldecken und Pullover.',
+   text:[['protz','Halt! Ich habe der Bank gerade 50.000 Münzen für die Schafweide geboten. In großen Säcken!'],['taler','Herr Protz, in Ihren Säcken waren Schokoladentaler. Die Schafweide geht an die Familie.'],'Hahaha! Hast du sein Gesicht gesehen? Und schau, die Schafe kennen mich noch!','Ihre Wolle wird in der Weberei zu Stoff, und die Schneiderei näht daraus warme Pullover.']},
+  {name:'Bienengarten', preis:60000, haus:5, bald:1},
 ];
 const TRAEGER = {jeHaus:2, gaenge:5, tempo:2.2, hunger:.5, weg:.6};          // Träger je Haus, Gänge je Brot, Kacheln pro Sekunde, Tempo ohne Brot, Aufwand auf Steinweg
 const TAUSCH = 60;          // Sekunden, bis nach dem Tauschen ein neuer Auftrag kommt
-const LIMIT = {feld:[8,12,18,24,30], huehner:[1,2,2,3,3], kuehe:[0,1,2,2,3], obst:[2,2,2,2,3], traeger:[0,1,1,2,3]};      // Höchstzahl je Hausstufe, Deko ist frei
+const LIMIT = {feld:[8,12,18,24,30], huehner:[1,2,2,3,3], kuehe:[0,1,2,2,3], obst:[2,2,2,2,3], traeger:[0,1,1,2,3], schafe:[1,1,1,1,2]};      // Höchstzahl je Hausstufe, Deko ist frei
 const COLORS = ['#d9483b','#3f83c4','#e8a92c','#8a5bb8','#4b9b5b'];   // Dach- und Blumenfarben
 // Haupthaus: Jede Stufe schaltet Neues frei (lv bei ITEMS und THINGS). need/coins/min = Kosten und Bauzeit, um DIESE Stufe zu bauen (Excel, Blatt Haupthaus). h = Höhe, rauch = Schornstein
 const HOUSE = [
@@ -308,6 +318,10 @@ const IC = {
   apfel:'<path d="M24 15c-7-6-18-2-18 11 0 11 8 19 13 19 2 0 3-1 5-1s3 1 5 1c5 0 13-8 13-19 0-13-11-17-18-11z" fill="#e5383b"/><ellipse cx="14" cy="24" rx="3.500" ry="6" fill="#ff8078" transform="rotate(15 14 24)"/><path d="M24 16c0-5 1-8 4-11" stroke="#7a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 10c3-6 9-7 13-5-2 5-8 7-13 5z" fill="#4f9a34"/>',
   apfelsaft:'<path d="M17 4h14v8l5 8v21a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V20l5-8z" fill="#f4c04a"/><path d="M16 3h16v6H16z" fill="#7a4a2a"/><path d="M12 24h24v14H12z" fill="#fff6dc"/><path d="M24 28c-3-2-6 0-6 3 0 4 3 6 4 6l2-.5 2 .5c1 0 4-2 4-6 0-3-3-5-6-3z" fill="#e5383b"/><path d="M24 28c0-2 1-2 2-3" stroke="#4f9a34" stroke-width="1.500"/><path d="M16 14v6" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".6"/>',
   akuchen:'<path d="M5 24c0-10 38-10 38 0z" fill="#e0a04e"/><path d="M5 23h38l-4 15a4 4 0 0 1-4 3H13a4 4 0 0 1-4-3z" fill="#c9782e"/><path d="M3 21h42v5H3z" fill="#e7b366"/><g fill="#ffe59a" stroke="#d98f2a" stroke-width="1.300"><path d="M10 20c2-6 7-6 9 0zM19.500 18c2-6 7-6 9 0zM29 20c2-6 7-6 9 0z"/></g><path d="M13 29v8M20 29v8M28 29v8M35 29v8" stroke="#a85f20" stroke-width="2" stroke-linecap="round"/>',
+  wolle:'<circle cx="17" cy="28" r="12" fill="#e6dfcf"/><circle cx="31" cy="28" r="12" fill="#e6dfcf"/><circle cx="16" cy="25" r="11" fill="#fffdf6"/><circle cx="32" cy="25" r="11" fill="#fffdf6"/><circle cx="24" cy="18" r="12" fill="#fffdf6"/><circle cx="24" cy="29" r="12" fill="#fffdf6"/><path d="M14 24c2-4 7-4 8 0s-4 5-5 2M27 20c2-4 7-3 7 1s-5 4-5 1M22 33c2-3 7-3 7 1s-5 4-5 1" fill="none" stroke="#c9bfa8" stroke-width="2" stroke-linecap="round"/>',
+  stoff:'<path d="M6 16l26-8 10 6v20L16 43 6 36z" fill="#3f83c4"/><path d="M6 16l10 7 26-9-10-6z" fill="#76ace0"/><path d="M16 23v20L6 36V16z" fill="#2f659a"/><path d="M16 30l26-9M16 37l26-9" stroke="#fff" stroke-width="2.500" opacity=".8"/>',
+  decke:'<path d="M5 14h32a6 6 0 0 1 6 6v18H11a6 6 0 0 1-6-6z" fill="#d8413f"/><path d="M5 14h32a6 6 0 0 1 0 12H5z" fill="#ef7a6e"/><path d="M5 19h35M11 31h32" stroke="#fff6dc" stroke-width="3"/><path d="M15 38v5M21 38v5M27 38v5M33 38v5M39 38v5" stroke="#d8413f" stroke-width="2.500" stroke-linecap="round"/>',
+  pullover:'<path d="M16 6l-10 7-4 20 8 2 3-11v20h22V24l3 11 8-2-4-20-10-7c-4 5-12 5-16 0z" fill="#4f9a8a"/><path d="M16 6c4 5 12 5 16 0l2 2c-4 7-16 7-20 0z" fill="#3b7a6d"/><path d="M13 40h22v4H13zM2 32l8 2-1 4-8-2zM46 32l-8 2 1 4 8-2z" fill="#3b7a6d"/><path d="M13 22l4-4 4 4 3-4 3 4 4-4 4 4" fill="none" stroke="#fff6dc" stroke-width="2.500" stroke-linejoin="round"/><path d="M13 29h22" stroke="#ffd045" stroke-width="2.500"/>',
   protz:'<circle cx="24" cy="24" r="23" fill="#d9c3e6"/><path d="M5 47c0-11 8-14 19-14s19 3 19 14z" fill="#5a2c48"/><path d="M18 33l6 6 6-6v14H18z" fill="#fff"/><path d="M19 38l5 2 5-2v5l-5-2-5 2z" fill="#d99a10"/><ellipse cx="24" cy="25" rx="12.500" ry="11" fill="#ffcfae"/><path d="M14 15V2h20v13z" fill="#2f2a38"/><path d="M14 11h20v3.500H14z" fill="#b3261e"/><path d="M8 14h32v3.500H8z" fill="#2f2a38"/><circle cx="19" cy="23" r="1.500" fill="#3a2312"/><circle cx="29" cy="23" r="1.500" fill="#3a2312"/><circle cx="29" cy="23" r="4" fill="none" stroke="#d99a10" stroke-width="1.500"/><path d="M15 19l6 1.500M33 19l-6 1.500" stroke="#4a2b17" stroke-width="2" stroke-linecap="round"/><path d="M24 29c-3-2-7-1-10-4 0 5 5 8 10 6 5 2 10-1 10-6-3 3-7 2-10 4z" fill="#4a2b17"/><circle cx="24" cy="26" r="2.200" fill="#f0a890"/>',
   opa:'<circle cx="24" cy="24" r="23" fill="#a9d3ea"/><path d="M6 47c0-11 8-15 18-15s18 4 18 15z" fill="#4b7f52"/><path d="M17 33l7 7 7-7v14H17z" fill="#f4efe2"/><circle cx="24" cy="24" r="12" fill="#ffd8b5"/><path d="M12 26c-1 14 25 14 24 0-2 4-6 4-12 3-6 1-10 1-12-3z" fill="#f1efec"/><path d="M19 29c2-2 8-2 10 0-3 1-7 1-10 0z" fill="#dedad4"/><path d="M8 17c3-3 29-3 32 0-3 3-29 3-32 0z" fill="#8a5230"/><path d="M14 16C14 4 34 4 34 16z" fill="#a5683a"/><circle cx="20" cy="22" r="1.500" fill="#3a2312"/><circle cx="28" cy="22" r="1.500" fill="#3a2312"/><circle cx="24" cy="25" r="2.200" fill="#ffb3a0"/>',
   taler:'<circle cx="24" cy="24" r="23" fill="#f1dca0"/><path d="M6 47c0-11 8-15 18-15s18 4 18 15z" fill="#3f5a78"/><path d="M18 33l6 7 6-7z" fill="#fff"/><path d="M24 38l3 9h-6z" fill="#d8413f"/><path d="M11 30C6 8 20 7 24 8c4-1 18 0 13 22z" fill="#6a3f26"/><circle cx="24" cy="23" r="11" fill="#ffdcbc"/><path d="M13 21c1-10 19-12 22 0-6-1-9-3-11-6-2 4-6 6-11 6z" fill="#6a3f26"/><circle cx="20" cy="23" r="1.500" fill="#3a2312"/><circle cx="28" cy="23" r="1.500" fill="#3a2312"/><path d="M20 28c2 2.500 6 2.500 8 0" fill="none" stroke="#9a4a3a" stroke-width="1.800" stroke-linecap="round"/>',
@@ -507,6 +521,10 @@ const DRAW = {
     B(.55,.5); B(1.45,.5); B(.55,1.4); B(1.45,1.4); { const [x,y]=P(1,1.72); el(g,x,y,12,5,'rgba(40,70,15,.25)'); poly(g,[[x-10,y-10],[x+10,y-10],[x+8,y],[x-8,y]],'#b9823f'); line(g,[x-9,y-5],[x+9,y-5],1.5,'#8a5a28'); if (n===2) [-6,-1,4].forEach(a => el(g,x+a,y-11,3.8,3.8,'#e5383b')); else el(g,x,y-10,9,2.6,'#8a5a28'); } zaunx(1.94); zauny(1.94); },
   most(g,c) { laden(g,c,'#f3e0bd','apfelsaft'); for (const [u,v] of [[1.12,1.9],[1.52,1.9]]) { const [x,y]=P(u,v); el(g,x,y,11,5,'rgba(40,70,15,.25)'); poly(g,[[x-9,y-18],[x+9,y-18],[x+9,y],[x-9,y]],'#a5683a'); el(g,x,y,9,4,'#8a5230'); el(g,x,y-18,9,4,'#c48b52'); line(g,[x-9.5,y-5],[x+9.5,y-5],2.2,'#5f6b75'); line(g,[x-9.5,y-13],[x+9.5,y-13],2.2,'#5f6b75'); } const [x,y]=P(1.9,1.5); for (const a of [-4,2,0]) el(g,x+a,y-3-(a===0 ? 4 : 0),3.6,3.6,a>0 ? '#b7d957' : '#e5383b'); },
   traeger(g,c) { laden(g,c,'#e3e9dd','korb'); const [x,y]=P(1.35,1.98); el(g,x,y,19,7,'rgba(40,70,15,.25)'); el(g,x+9,y-5,7,7,'#5a3219'); el(g,x+9,y-5,4.5,4.5,'#c48b52'); poly(g,[[x-16,y-19],[x+15,y-19],[x+11,y-7],[x-12,y-7]],'#a5683a'); line(g,[x-15,y-15],[x+13,y-15],1.6,'#7a4629'); line(g,[x-15,y-18],[x-27,y-22],3,'#7a4629'); line(g,[x-10,y-7],[x-12,y+1],3,'#7a4629'); for (const [a,b,k] of [[-8,-20,'#e9ab22'],[0,-22,'#e5383b'],[8,-20,'#ff8a24']]) el(g,x+a,y+b,5,4.5,k); },
+  schafe(g) { flat(g,.04,.04,2.92,1.92,'#7cb848'); [[.5,.9],[1.7,.4],[2.5,1],[1.2,1.65],[2.6,1.65],[.35,1.6]].forEach(([x,y],i) => { const [a,b]=P(x,y); line(g,[a,b],[a-3,b-6],2,'#a5d96a'); line(g,[a,b],[a+3,b-6],2,'#a5d96a'); if (i%2) el(g,a+6,b-2,2,1.7,'#fff'); }); rail(g,.06,.06,2.94,.06,'#b98a5a'); rail(g,.06,.06,.06,1.94,'#b98a5a'); [[.06,.06],[1,.06],[2,.06],[2.94,.06],[.06,1]].forEach(p => post(g,p[0],p[1],'#c99a68')); { const a=P(1.05,.18), b=P(1.75,.18); line(g,a,[b[0],b[1]],6,'#8a5230'); line(g,[a[0],a[1]-5],[b[0],b[1]-5],7,'#e0c25e'); } },
+  schafeF(g) { [[.7,.6,'#4a3f3a'],[2,.55,'#4a3f3a'],[1.3,1.15,'#8a6a52'],[2.2,1.4,'#4a3f3a']].forEach(([x,y,c]) => { const q=P(x,y); g.save(); g.translate(q[0],q[1]); sheep(g,c,0); g.restore(); }); DRAW.kueheF(g); },
+  weber(g,c) { laden(g,c,'#e6e0f0','stoff'); [['#d8413f',1.02],['#3f83c4',1.28],['#e9ab22',1.54]].forEach(([k,u]) => { const [x,y]=P(u,1.93); el(g,x,y,7,3.5,'rgba(40,70,15,.3)'); poly(g,[[x-6,y-20],[x+6,y-20],[x+6,y-1],[x-6,y-1]],k); el(g,x,y-1,6,3,shade(k,-.2)); el(g,x,y-20,6,3,shade(k,.18)); el(g,x,y-20,2.2,1.2,'#fff6dc'); }); },
+  schneider(g,c) { laden(g,c,'#fbe3e0','pullover'); const a=P(1,1.97), b=P(1.72,1.97); for (const q of [a,b]) line(g,q,[q[0],q[1]-34],3,'#7a4a2a'); line(g,[a[0],a[1]-32],[b[0],b[1]-32],1.6,'#5a3219'); ['#4f9a8a','#e07a4a','#8a5bb8'].forEach((k,i) => { const f=(i+.7)/3.4, x=a[0]+(b[0]-a[0])*f, y=a[1]+(b[1]-a[1])*f-31; poly(g,[[x-4,y],[x+4,y],[x+8,y+7],[x+5,y+9],[x+4,y+7],[x+4,y+15],[x-4,y+15],[x-4,y+7],[x-5,y+9],[x-8,y+7]],k); }); },
   weg(g) { flat(g,0,0,1,1,'#a9a08e'); [[.06,.06,.4,.38],[.52,.06,.42,.24],[.06,.5,.26,.44],[.52,.36,.42,.3],[.38,.5,.1,.16],[.38,.72,.56,.22]].forEach(q => flat(g,...q,shade('#cfc7b6',(q[0]+q[1])%.3-.05))); },
   sandweg(g) { flat(g,0,0,1,1,'#dcbf85'); [[.3,.3],[.7,.5],[.4,.75],[.8,.85]].forEach(([x,y]) => el(g,...P(x,y),3,1.6,'#c5a365')); },
   blumen(g,c) { flat(g,.08,.08,.84,.84,'#7b4a29'); flat(g,.12,.12,.76,.76,'#5b9a3c'); const a=[]; for (let y=0;y<3;y++) for (let x=0;x<3;x++) { const p=P(.24+x*.26,.24+y*.26); line(g,p,[p[0],p[1]-7],2,'#3f7d2a'); a.push([p[0],p[1]-9]); } flowers(g,a,c==4 ? '#ff7aa2' : COLORS[c]); },
@@ -566,6 +584,7 @@ function crop(g,k,s) {   // s: 0 Keimling, 1 halb, 2 reif
     if (k==='erdbeere') { el(g,x,y-3,10,7,'#3f8a30'); el(g,x-2,y-5,7,5,'#58a740'); if (s>1) { el(g,x-5,y-2,3.6,4.2,'#e5383b'); el(g,x+5,y-3,3.6,4.2,'#e5383b'); } else el(g,x+2,y-7,2.2,2.2,'#fff'); } }
 }
 function chicken(g,c) { el(g,0,0,9,4,'rgba(60,40,0,.25)'); line(g,[-2,-3],[-2,0],1.6,'#e08a1c'); line(g,[2,-3],[2,0],1.6,'#e08a1c'); poly(g,[[-6,-9],[-14,-16],[-9,-5]],shade(c,-.12)); el(g,0,-8,9,7,c); el(g,-1,-8,5,3.6,shade(c,-.12)); el(g,7,-16,5,5.5,c); el(g,5,-11,5,5,c); el(g,6,-22,2.2,2.5,'#e5383b'); el(g,9,-21,2,2.2,'#e5383b'); poly(g,[[11,-17],[16,-15],[11,-13]],'#ffae2b'); el(g,8.5,-17,1.2,1.4,'#222'); el(g,10,-12,1.6,2.4,'#e5383b'); }
+function sheep(g,c,kurz) { el(g,0,0,14,5,'rgba(30,60,0,.25)'); for (const x of [-8,-3,4,8]) line(g,[x,-7],[x,-1],3,c); const w=kurz ? '#f0e4cf' : '#fffdf6', sh=kurz ? '#ddcdb2' : '#e6dfcf'; if (kurz) { el(g,0,-12,12,7,sh); el(g,0,-13,11.5,6,w); } else { for (const [x,y,r] of [[-10,-11,6],[-4,-9,6],[4,-9,6],[9,-12,6]]) el(g,x,y,r,r*.9,sh); for (const [x,y,r] of [[-9,-15,6.5],[-2,-18,7],[6,-17,6.5],[0,-13,8]]) el(g,x,y,r,r*.9,w); } el(g,14,-19,5,6,c,-.25); el(g,9.5,-21,2,3.6,c,1.1); el(g,18.5,-21,2,3.6,c,-1.1); if (!kurz) el(g,13,-24.5,4.6,3.2,w); el(g,12.8,-19.5,1.1,1.4,'#fff'); el(g,16.2,-19.5,1.1,1.4,'#fff'); el(g,13,-19.3,.6,.8,'#111'); el(g,16.4,-19.3,.6,.8,'#111'); }
 function cow(g,c) { el(g,0,0,22,8,'rgba(30,60,0,.25)'); for (const x of [-14,-8,8,14]) line(g,[x,-12],[x,-1],4.5,x%4 ? '#e5dccd' : '#fff'); el(g,0,-19,20,12,'#fffaf2'); el(g,-7,-22,8,6,c); el(g,8,-15,6,5,c); el(g,-5,-9,5,3,'#ffb9c4'); line(g,[-19,-22],[-23,-9],2,'#e5dccd'); el(g,-23,-8,2.4,3.5,c); el(g,13,-34,4,3,c,-.5); el(g,29,-34,4,3,c,.5); el(g,21,-29,9,9.5,'#fffaf2'); el(g,17,-32,4.5,5,c); el(g,22,-23,8,5.5,'#ffb9c4'); el(g,19,-23,1.2,1.5,'#9a5560'); el(g,25,-23,1.2,1.5,'#9a5560'); el(g,18,-31,1.5,2,'#222'); el(g,25,-31,1.5,2,'#222'); line(g,[16,-38],[14,-42],2.5,'#d8c49a'); line(g,[26,-38],[28,-42],2.5,'#d8c49a'); }
 function duck(g,c) { el(g,0,1,11,4,'#a5dcf3'); poly(g,[[-8,-5],[-14,-9],[-7,-1]],c); el(g,0,-3,9,5.5,c); el(g,-1,-4,5,3,shade(c,-.12)); el(g,7,-11,5,5,c); poly(g,[[11,-12],[17,-10],[11,-8]],'#ff9526'); el(g,8.5,-12,1.1,1.3,'#222'); }
 function girl(g,f) { el(g,0,0,10,4.5,'rgba(30,60,0,.28)'); const s=f ? 2 : -2; line(g,[-3,-10],[-3+s,-2],5,'#3f6fb0'); line(g,[3,-10],[3-s,-2],5,'#3f6fb0'); el(g,-3+s,-1,4,2.4,'#d9483b'); el(g,4-s,-1,4,2.4,'#d9483b'); el(g,-8,-28,4,8,'#a9642e',.2); el(g,8,-28,4,8,'#a9642e',-.2); poly(g,[[-7,-23],[7,-23],[8,-8],[-8,-8]],'#3f83c4'); line(g,[-7,-21],[-10,-13+s],4,'#ffd33c'); line(g,[7,-21],[10,-13-s],4,'#ffd33c'); g.fillStyle='#ffd33c'; g.fillRect(-7,-24,14,5); el(g,0,-32,9,9,'#ffdcbc'); el(g,0,-37,9.5,5.5,'#a9642e'); el(g,0,-39,15,4.5,'#f0c65a'); el(g,0,-42,8,5.5,'#f7d674'); g.fillStyle='#d9483b'; g.fillRect(-8,-41,16,2.6); el(g,-3,-31,1.3,1.8,'#3a2312'); el(g,4,-31,1.3,1.8,'#3a2312'); el(g,-5.5,-28,2,1.3,'#ffb3a0'); el(g,6,-28,2,1.3,'#ffb3a0'); g.beginPath(); g.arc(.5,-29,2.6,.3,2.8); g.strokeStyle='#a8503a'; g.lineWidth=1.3; g.stroke(); }
@@ -688,7 +707,7 @@ function traegerTick() {          // jede Sekunde: freie Träger losschicken
 function traegerArbeit(m) {
   const t=m.ziele[0]; if (!S.things.includes(t)) return; leise=true;
   try { if (m.was==='holen'&&t.q&&t.q[0]) { const k=t.q[0].k; if (collect(t)) m.trag=k; } else if (m.was==='ernten') m.ziele.forEach(f => { if (S.things.includes(f)&&isRipe(f)) { m.trag=f.crop; harvest(f); } });
-    else if (m.was==='futter'&&!(t.q&&t.q.length)) { const [f,n]=fodder(t); if (frei(f)>=n&&startJob(t,t.k==='huehner' ? 'ei' : 'milch')) pop(t.x+t.w/2,t.y+t.d/2,f,-n); } } finally { leise=false; } }
+    else if (m.was==='futter'&&!(t.q&&t.q.length)) { const [f,n]=fodder(t); if (frei(f)>=n&&startJob(t,TIER[t.k][0])) pop(t.x+t.w/2,t.y+t.d/2,f,-n); } } finally { leise=false; } }
 function traegerLauf(m,dt) {
   if (m.st==='frei') return; if (m.st==='da') { m.pause-=dt; if (m.pause<=0) { traegerArbeit(m); m.st='rueck'; m.pfad=m.pfad.slice().reverse(); m.i=0; } return; }
   let r=dt*TRAEGER.tempo*(S.tr.satt ? 1 : TRAEGER.hunger); m.step+=dt*(S.tr.satt ? 1 : .6);
@@ -715,8 +734,8 @@ function pill(x,y,txt,f) {          // kleine Uhr mit Restzeit und Balken
 function wish(x,y,k,n,T) {          // Tiere zeigen, was sie fressen möchten
   const b=Math.sin(T/450+x)*2, ok=(S.inv[k]||0)>=n, g=ctx; g.fillStyle=ok ? '#fff6dc' : '#f3d3cb'; g.beginPath(); g.roundRect ? g.roundRect(x-29,y+b-15,58,30,12) : g.rect(x-29,y+b-15,58,30); g.fill(); poly(g,[[x-6,y+b+14],[x+6,y+b+14],[x,y+b+23]],g.fillStyle);
   if (IMG[k].complete) g.drawImage(IMG[k],x-25,y+b-12,24,24); g.font='800 18px Baloo,sans-serif'; g.fillStyle=ok ? '#4a2b17' : '#b3261e'; g.fillText(n+'×',x+1,y+b+6); }
-const isAnimal = t => t.k==='huehner'||t.k==='kuehe';
-const fodder = t => Object.entries(ITEMS[t.k==='huehner' ? 'ei' : 'milch'].in)[0];
+const TIER = {huehner:['ei','Hühner'], kuehe:['milch','Kühe'], schafe:['wolle','Schafe']}, isAnimal = t => !!TIER[t.k];
+const fodder = t => Object.entries(ITEMS[TIER[t.k][0]].in)[0];
 function bed(t) { const seen=new Set([t]), todo=[t]; while (todo.length) { const f=todo.pop(); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const o=at(f.x+a,f.y+b); if (o&&o.k==='feld'&&!seen.has(o)) { seen.add(o); todo.push(o); } } } return [...seen]; }
 let bedT=0, bedL=[];
 function beds(T) { const done=new Set(), out=[]; for (const t of order) { if (t.k!=='feld'||done.has(t)) continue; const all=bed(t), by={}; all.forEach(f => { done.add(f); if (f.crop&&T-f.t<ITEMS[f.crop].t*1000) (by[f.crop]=by[f.crop]||[]).push(f); }); for (const k in by) { const l=by[k], n=l.length, rest=Math.max(...l.map(f => ITEMS[k].t-(T-f.t)/1000)); out.push([l.reduce((a,f) => a+f.x,0)/n+.5, l.reduce((a,f) => a+f.y,0)/n+.5, rest, 1-rest/ITEMS[k].t]); } } return out; }
@@ -741,6 +760,7 @@ function drawThing(t,T) {
   blit(g,reif ? sprite('obst#'+reif,G=>DRAW.obst(G,0,reif),2,2,THINGS.obst.h+24,20) : thingSprite(t.k,c),x,y);
   if (t.k==='feld'&&t.crop) { const f=(T-t.t)/1000/ITEMS[t.crop].t, s=f>=1?2:f>.4?1:0; blit(g,sprite(t.crop+s,G=>crop(G,t.crop,s),1,1,50,14),x,y); }
   if (t.k==='huehner') { [['#fff8ea',0],['#d98c45',2],['#fff8ea',4.3],['#8f5a34',5.4]].forEach(([k,o],i) => { const w=T/2600+o, px=t.x+1.15+Math.sin(w*.7+i)*.5, py=t.y+1.42+Math.cos(w*.5+i*2)*.28, p=P(px,py); blit(g,small('hen'+k,G=>chicken(G,k)),p[0],p[1]-Math.abs(Math.sin(w*5))*1.6,Math.cos(w*.7+i)<0); }); blit(g,sprite('huehnerF',DRAW.huehnerF,2,2,40,20),x,y); }
+  if (t.k==='schafe') { const j=t.q&&t.q[0], kurz=j&&T<(j.s+j.e)/2 ? 1 : 0; [[.7,.6,0,'#4a3f3a'],[2,.55,1,'#4a3f3a'],[1.3,1.1,0,'#8a6a52'],[2.2,1.35,1,'#4a3f3a'],[.75,1.45,1,'#8a6a52']].forEach(([a,b,f,c],i) => { const p=P(t.x+a+Math.sin(T/4200+i*2)*.16,t.y+b); blit(g,small('schaf'+c+kurz,G=>sheep(G,c,kurz)),p[0],p[1]-Math.abs(Math.sin(T/520+i*1.7))*.9,f); }); blit(g,sprite('kueheF',DRAW.kueheF,3,2,40,20),x,y); }
   if (t.k==='kuehe') { [['#4a3a33',.85,.75,0],['#b5703c',1.75,1.3,1]].forEach(([k,a,b,f],i) => { const p=P(t.x+a+Math.sin(T/5000+i*3)*.2,t.y+b); blit(g,small('cow'+k,G=>cow(G,k)),p[0],p[1]+Math.sin(T/700+i)*.8,f); }); blit(g,sprite('kueheF',DRAW.kueheF,3,2,40,20),x,y); }
   if (t.k==='saege'||t.k==='kmuehle') { const an=busy(t,T)&&!still, w=an ? T/(t.k==='saege' ? 90 : 700) : 0; g.save(); g.translate(x,y); DRAW[t.k+'F'](g,c,w); g.restore(); if (an&&t.k==='saege') for (let i=0;i<3;i++) { const f=(T/600+i/3)%1, q=P(t.x+1.2,t.y+1.2,18); el(g,q[0]+f*16-4,q[1]+f*14-Math.sin(f*3)*10,1.8,1.5,`rgba(241,217,160,${1-f})`); } }
   if (t.k==='hofladen'&&S.shop.t) {          // Kunde kommt kurz vor dem Kauf und geht danach wieder
@@ -794,8 +814,8 @@ function tap(t) {
   if (t.k==='feld') { if (isRipe(t)) return harvest(t); if (!t.crop) return openSeed(t); return toast(`${ITEMS[t.crop].name}: noch ${secs(ITEMS[t.crop].t-(now()-t.t)/1000)}`); }
   if (t.k==='brett') return openOrders();
   if (t.k==='haus') return S.tour>=0 ? openFarm() : openHouse();
-  if (t.k==='huehner'||t.k==='kuehe') {
-    if (collect(t)) return; const k=t.k==='huehner'?'ei':'milch', I=ITEMS[k], [f,n]=Object.entries(I.in)[0], wer=t.k==='huehner'?'Hühner':'Kühe';
+  if (isAnimal(t)) {
+    if (collect(t)) return; const [k,wer]=TIER[t.k], I=ITEMS[k], [f,n]=Object.entries(I.in)[0];
     if (t.q&&t.q.length) return toast(`${I.name} in ${secs((t.q[0].e-now())/1000)}`);
     if (startJob(t,k)) { pop(t.x+t.w/2,t.y+t.d/2,f,-n); return toast(`Die ${wer} fressen ${n} ${ITEMS[f].name}. Du hast noch ${S.inv[f]}.`); } return toast(`Die ${wer} brauchen ${n} ${ITEMS[f].name}. Du hast ${S.inv[f]||0}.`);
   }
@@ -806,7 +826,7 @@ function tap(t) {
   if (t.k==='baumhaus') toast('Von hier oben sieht man den ganzen Hof!'); if (t.k==='teich') toast('Quak, quak!');
 }
 const maxOf = (k,n=stage()) => LIMIT[k] ? LIMIT[k][n-1] : Infinity, countOf = k => S.things.filter(t => t.k===k).length+(S.box[k]||0), full = k => !(S.box[k]>0)&&countOf(k)>=maxOf(k);
-const PLURAL = {feld:'Felder', huehner:'Hühnerhöfe', kuehe:'Kuhweiden', obst:'Obstwiesen', traeger:'Trägerhäuser'};
+const PLURAL = {feld:'Felder', huehner:'Hühnerhöfe', kuehe:'Kuhweiden', obst:'Obstwiesen', traeger:'Trägerhäuser', schafe:'Schafweiden'};
 const fullMsg = k => `Mehr als ${maxOf(k)} ${maxOf(k)===1 ? THINGS[k].name+' geht' : PLURAL[k]+' gehen'} gerade nicht.${LIMIT[k].some((n,i) => i>=stage()&&n>maxOf(k)) ? ' Baue dein Haus weiter aus.' : ''}`;
 function place(k,x,y) {
   const T=THINGS[k]; if (!free(k,x,y)) return false; if (full(k)) { toast(fullMsg(k)); return false; }
@@ -977,7 +997,7 @@ function openWork(t) { workT=t; const T=now(), q=t.q||[];
 function openTraeger(keep) {
   const y=keep ? $('body').scrollTop : 0, n=S.things.filter(t => t.k==='traeger').length*TRAEGER.jeHaus, rest=TRAEGER.gaenge-S.tr.n, an=S.tr.an;
   const hunger=S.tr.n ? !S.tr.satt : frei('brot')<1;
-  open('Trägerhaus', `<div class="ord"><h3>${n} Träger</h3><p>${!hunger ? S.tr.n&&rest>0 ? `Sie sind satt. Das nächste Brot essen sie nach ${rest} ${rest===1 ? 'Gang' : 'Gängen'}.` : 'Beim nächsten Gang essen sie ein Brot.' : '<b>Sie haben Hunger</b> und laufen nur halb so schnell. Back ihnen ein Brot!'}</p><div class="both">${stockHtml('brot')}</div></div><p>Was sollen sie tun?</p>${[['holen','Fertige Waren einsammeln','korb'],['ernten','Reife Felder ernten','weizen'],['futter','Hühner und Kühe füttern','mais']].map(([k,t,i]) => `<div class="ord"><div class="row"><span class="row" style="justify-content:flex-start">${ic(i)}<b>${t}</b></span><button class="btn ${an[k] ? '' : 'n'}" data-a="trarb:${k}" aria-pressed="${!!an[k]}">${an[k] ? 'An' : 'Aus'}</button></div></div>`).join('')}<p>Was du für Aufträge oder dein Haus brauchst, verfüttern und essen sie nie. Auf Steinwegen laufen sie schneller.</p>`, () => openTraeger(true)); if (keep) $('body').scrollTop=y; }
+  open('Trägerhaus', `<div class="ord"><h3>${n} Träger</h3><p>${!hunger ? S.tr.n&&rest>0 ? `Sie sind satt. Das nächste Brot essen sie nach ${rest} ${rest===1 ? 'Gang' : 'Gängen'}.` : 'Beim nächsten Gang essen sie ein Brot.' : '<b>Sie haben Hunger</b> und laufen nur halb so schnell. Back ihnen ein Brot!'}</p><div class="both">${stockHtml('brot')}</div></div><p>Was sollen sie tun?</p>${[['holen','Fertige Waren einsammeln','korb'],['ernten','Reife Felder ernten','weizen'],['futter','Tiere füttern','mais']].map(([k,t,i]) => `<div class="ord"><div class="row"><span class="row" style="justify-content:flex-start">${ic(i)}<b>${t}</b></span><button class="btn ${an[k] ? '' : 'n'}" data-a="trarb:${k}" aria-pressed="${!!an[k]}">${an[k] ? 'An' : 'Aus'}</button></div></div>`).join('')}<p>Was du für Aufträge oder dein Haus brauchst, verfüttern und essen sie nie. Auf Steinwegen laufen sie schneller.</p>`, () => openTraeger(true)); if (keep) $('body').scrollTop=y; }
 /* Hofladen */
 const shelfCount = () => S.shop.slots.reduce((a,x) => a+(x ? x.n : 0), 0);
 const rank = () => { let i=0; while (i<RANKS.length-1&&S.ruf>=RANKS[i+1][1]) i++; return i; };
