@@ -21,9 +21,12 @@ svg.i{width:1.5em;height:1.5em;vertical-align:middle;flex:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 [hidden]{display:none!important}
 #hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
-#sign{background:var(--wood);border-bottom:5px solid var(--wood2);border-radius:14px;color:#fff;padding:5px 14px 7px;max-width:56vw}
+#sign{background:var(--wood);border-bottom:5px solid var(--wood2);border-radius:14px;color:#fff;padding:5px 14px 7px 9px;max-width:62vw;display:flex;align-items:center;gap:9px;text-align:left;pointer-events:auto}
+#sign:active{transform:translateY(3px);border-bottom-width:2px}
+#sign>svg{width:30px;height:30px;flex:none}
+#sign>span{display:block;flex:1}
 #sign b{display:block;font-size:19px;line-height:1.15;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sign div{display:flex;align-items:center;gap:8px;font-size:14px}
+#sign .lvl{display:flex;align-items:center;gap:8px;font-size:14px}
 #bar{flex:1;width:90px;height:10px;background:var(--wood2);border-radius:9px;overflow:hidden}
 #bar i{display:block;height:100%;background:var(--sun);border-radius:9px}
 #money{display:flex;flex-direction:column;gap:5px}
@@ -44,6 +47,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #grain{position:absolute;z-index:6;width:56px;height:56px;pointer-events:none;transform:translate(-50%,-85%)}
 @keyframes puls{50%{box-shadow:0 0 0 7px #ffc933;transform:scale(1.05)}}
 body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"],body[data-tour=deliver] #bO,body[data-tour=deliver] .ord:first-child [data-a^=deliver],body[data-tour=shop] #bS,body[data-tour=move] #bE{animation:puls 1.1s infinite;position:relative;z-index:1}
+.menu{display:flex;gap:12px;align-items:center;width:100%;background:#fff;border-radius:16px;border-bottom:4px solid #ead9ae;padding:8px 14px;margin-bottom:9px;font-size:18px;font-weight:700;text-align:left}
+.menu svg{width:38px;height:38px;flex:none}
+.menu span{flex:1}
+.menu:active{transform:translateY(2px);border-bottom-width:2px}
+.lvbox{background:#fff;border-radius:16px;padding:10px 14px 12px;margin-bottom:12px;border-bottom:4px solid #ead9ae}
+.lvbox b{font-size:19px}
+.lvbar{height:14px;background:#e9d5a4;border-radius:9px;overflow:hidden;margin:5px 0 7px}
+.lvbar i{display:block;height:100%;background:var(--sun)}
 .help{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:9px}
 .help svg{width:46px;height:46px;flex:none}
 .help p{margin:0!important}
@@ -92,7 +103,7 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <body>
 <canvas id="c" aria-label="Dein Bauernhof"></canvas>
 <div id="hud">
-  <div id="sign"><b id="fname"></b><div><span id="lv"></span><span id="bar"><i></i></span></div></div>
+  <button id="sign" aria-label="Menü öffnen"><svg data-i="menu"></svg><span><b id="fname"></b><span class="lvl"><span id="lv"></span><span id="bar"><i></i></span></span></span></button>
   <div id="money"><span><svg class="i" data-i="coin"></svg><em id="co" style="font-style:normal"></em></span><span><svg class="i" data-i="star"></svg><em id="st" style="font-style:normal"></em></span></div>
 </div>
 <div id="tour" hidden></div>
@@ -213,6 +224,12 @@ const IC = {
   saft:'<path d="M30 3l-4 18" stroke="#d9483b" stroke-width="4" stroke-linecap="round"/><path d="M10 12h28l-4 32H14z" fill="#e4f5fb" stroke="#9dbdd0" stroke-width="2"/><path d="M12 19h24l-3 23H15z" fill="#ff8a24"/><circle cx="36" cy="13" r="7" fill="#ffb05e" stroke="#d9640c" stroke-width="2"/>',
   marmelade:'<path d="M10 14h28v26a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#c9263a"/><path d="M8 5h32v9H8z" fill="#f6ead0"/><path d="M8 5h6v9H8zM20 5h6v9h-6zM32 5h6v9h-6z" fill="#e88" /><path d="M14 22h20v13H14z" fill="#fff6dc"/><path d="M24 33c-5-3-5-8 0-7 5-1 5 4 0 7z" fill="#e5383b"/>',
   erna:'<circle cx="24" cy="24" r="23" fill="#bfe3a0"/><circle cx="24" cy="7" r="6" fill="#d9d6d2"/><path d="M6 47c0-11 8-15 18-15s18 4 18 15z" fill="#8a5bb8"/><path d="M15 34l9 8 9-8 3 3-12 10-12-10z" fill="#fff"/><circle cx="24" cy="23" r="12" fill="#ffdcbc"/><path d="M11 22c0-15 26-15 26 0-4-6-8-8-13-8s-9 2-13 8z" fill="#e9e6e2"/><g fill="none" stroke="#6b3c20" stroke-width="1.5"><circle cx="19" cy="23" r="4"/><circle cx="29" cy="23" r="4"/><path d="M23 23h2M20 30c2 2.500 6 2.500 8 0" stroke-linecap="round"/></g><circle cx="19" cy="23" r="1.300" fill="#3a2312"/><circle cx="29" cy="23" r="1.300" fill="#3a2312"/><circle cx="15" cy="28" r="2" fill="#ffb3a0"/><circle cx="33" cy="28" r="2" fill="#ffb3a0"/>',
+  menu:'<g stroke="#fff6dc" stroke-width="6" stroke-linecap="round"><path d="M8 12h32M8 24h32M8 36h32"/></g>',
+  pen:'<path d="M8 40l3-11L32 8l8 8-21 21z" fill="#ffc933"/><path d="M28 12l8 8 4-4-8-8z" fill="#d9483b"/><path d="M8 40l3-11 8 8z" fill="#ffe3bd"/><path d="M8 40l1.500-5 3.500 3.500z" fill="#4a2b17"/>',
+  book:'<path d="M5 9c7-3 14-2 19 2v31c-5-4-12-5-19-2zM43 9c-7-3-14-2-19 2v31c5-4 12-5 19-2z" fill="#fff" stroke="#3f83c4" stroke-width="3.500" stroke-linejoin="round"/><path d="M10 17c3-1 6-1 9 1M10 25c3-1 6-1 9 1M29 18c3-2 6-2 9-1M29 26c3-2 6-2 9-1" stroke="#9dbdd0" stroke-width="2.500" fill="none"/>',
+  ton:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#8a5bb8"/><path d="M31 17c4 4 4 10 0 14M36 11c8 7 8 19 0 26" stroke="#8a5bb8" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  stumm:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#a89c86"/><path d="M32 18l11 12M43 18L32 30" stroke="#d8413f" stroke-width="4.500" stroke-linecap="round"/>',
+  eltern:'<path d="M12 21v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7c8a96" stroke-width="5"/><path d="M7 21h34v22H7z" fill="#e8a92c"/><circle cx="24" cy="30" r="4" fill="#6b3c20"/><path d="M22 31h4v7h-4z" fill="#6b3c20"/>',
   clock:'<circle cx="24" cy="24" r="19" fill="#fff" stroke="#8a5230" stroke-width="4"/><path d="M24 13v11l8 5" stroke="#8a5230" stroke-width="4" fill="none" stroke-linecap="round"/>',
   check:'<circle cx="24" cy="24" r="20" fill="#4f9a34"/><path d="M14 25l7 7 14-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 };
@@ -612,13 +629,13 @@ const TOUR = [
   {id:'deliver', text:() => 'Opa Heinrich wartet schon auf Weizen! Öffne unten die Aufträge und tippe auf Liefern.', ok:() => S.done>0},
   {id:'shop', text:() => 'Du hast Münzen verdient! Kauf dir im Laden etwas Schönes und stell es auf deinen Hof.', ok:() => S.cnt.place},
   {id:'move', text:() => 'Mit Umbauen kannst du alles verschieben und die Dächer umfärben. Das probierst du aus, wann du magst.', btn:'Verstanden'},
-  {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen für den Anfang. Die Anleitung findest du immer im Bauernhaus.', btn:'Danke, Oma Erna!'},
+  {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen für den Anfang. Die Anleitung findest du immer im Menü oben links.', btn:'Danke, Oma Erna!'},
 ];
 function tourShow() { const e=$('tour'), q=TOUR[S.tour], on=!!q&&!!S.farm&&$('veil').hidden&&!mode; e.hidden=!on; document.body.dataset.tour=q&&S.farm ? q.id : ''; if (on&&e.dataset.s!==String(S.tour)) { e.dataset.s=S.tour; e.innerHTML=`${ic('erna','')}<div><p>${q.text()}</p><div class="row">${q.btn ? `<button class="btn" data-a="tour">${q.btn}</button>` : ''}${q.id==='end' ? '' : '<button class="skip" data-a="tourend">Überspringen</button>'}</div></div>`; tourLook(); } }
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
 function tourCheck() { let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Das ganze Beet wird gesät. Ziehst du die Sorte über die Felder, säst du nur dort.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Das ganze Beet wird gesät. Ziehst du die Sorte über die Felder, säst du nur dort.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['shop','<b>Laden:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
@@ -642,8 +659,19 @@ let tab=1;
 function openShop() { const l=level(), names=['Hof','Deko','Besonderes'];
   const items=Object.entries(THINGS).filter(([k,T]) => S.box[k]>0 ? (T.gift ? tab===2 : T.tab===tab) : T.tab===tab&&T.lv<20&&!(T.uni&&owns(k)));
   open('Laden', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'ab Level '+T.lv : ic(T.star?'star':'coin')+(T.star||T.cost)}</small></button>`; }).join('')}</div>`, openShop); }
-function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => n>0&&ITEMS[k]); open('Vorrat', (l.length ? `<div class="grid">${l.map(([k,n]) => `<div class="card">${ic(k,'')}<b>${ITEMS[k].name}</b><small>${n} Stück</small></div>`).join('')}</div>` : '<p>Dein Vorrat ist leer. Ernte zuerst ein Feld!</p>')+'<p></p><div class="row"><span>Hofname, Ton und Spielstand</span><button class="btn n" data-a="farm">Einstellungen</button></div>'); }
-function openFarm() { open('Dein Hof', `<label for="nm">Name des Hofs</label><input id="nm" maxlength="24" value="${esc(S.farm)}" autocomplete="off"><div class="row"><button class="btn" data-a="name">Namen speichern</button><button class="btn n" data-a="sound">Ton: ${S.sound?'an':'aus'}</button></div><p></p><button class="btn y" data-a="help">Anleitung ansehen</button><p></p><p><b>${S.done}</b> Aufträge geliefert, <b>${S.things.length}</b> Dinge auf dem Hof.</p><details><summary style="padding:10px 0">Für Eltern: Spielstand sichern</summary><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></details><details><summary style="padding:10px 0">Für Eltern: Hof neu beginnen</summary><p>Startet einen neuen Hof mit Einstiegsguide. Der jetzige Hof wird aufgehoben und lässt sich hier zurückholen.</p><div class="row"><button class="btn n" data-a="reset">Neu beginnen</button>${oldFarm() ? `<button class="btn n" data-a="back">„${esc(oldFarm().farm)}“ zurückholen</button>` : ''}</div></details>`); }
+function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => n>0&&ITEMS[k]); open('Vorrat', (l.length ? `<div class="grid">${l.map(([k,n]) => `<div class="card">${ic(k,'')}<b>${ITEMS[k].name}</b><small>${n} Stück</small></div>`).join('')}</div>` : '<p>Dein Vorrat ist leer. Ernte zuerst ein Feld!</p>')); }
+/* Menü hinter dem Hofschild oben links (auch über das Bauernhaus erreichbar) */
+function openFarm() {
+  const l=level(), a=LEVEL[l-1], b=LEVEL[l], n=b&&[...Object.entries(ITEMS).filter(([,i]) => i.lv===l+1).map(([,i]) => i.name), ...Object.entries(THINGS).filter(([,t]) => t.lv===l+1).map(([,t]) => t.name)];
+  open(S.farm||'Menü', `<div class="lvbox"><div class="row"><b>Level ${l}</b><span>${b ? `noch ${b-S.xp} Punkte bis Level ${l+1}` : 'Höchstes Level erreicht!'}</span></div><div class="lvbar"><i style="width:${b ? Math.round((S.xp-a)/(b-a)*100) : 100}%"></i></div>${b ? (n.length ? `Dann gibt es: ${n.join(', ')}.` : `Dann gibt es ${20*(l+1)} Münzen und 1 Stern.`)+' Punkte bekommst du für Aufträge.' : ''}</div>
+  <button class="menu" data-a="help">${ic('book','')}<span>Anleitung</span></button>
+  <button class="menu" data-a="rename">${ic('pen','')}<span>Hofnamen ändern</span></button>
+  <button class="menu" data-a="sound">${ic(S.sound?'ton':'stumm','')}<span>Ton ist ${S.sound?'an':'aus'}</span></button>
+  <button class="menu" data-a="parents">${ic('eltern','')}<span>Für Eltern</span></button>
+  <p style="text-align:center">${S.done} ${S.done===1?'Auftrag':'Aufträge'} geliefert, ${S.things.length} Dinge auf dem Hof</p>`);
+}
+function openName() { open('Hofnamen ändern', `<input id="nm" maxlength="24" value="${esc(S.farm)}" aria-label="Name des Hofs" autocomplete="off"><div class="row"><button class="btn n" data-a="farm">Zurück</button><button class="btn" data-a="name">Speichern</button></div>`); }
+function openParents() { open('Für Eltern', `<div class="ord"><h3>Spielstand sichern</h3><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></div><div class="ord"><h3>Hof neu beginnen</h3><p>Startet einen neuen Hof mit Einstiegsguide. Der jetzige Hof wird aufgehoben und lässt sich hier zurückholen.</p><div class="row"><button class="btn n" data-a="reset">Neu beginnen</button>${oldFarm() ? `<button class="btn n" data-a="back">„${esc(oldFarm().farm)}“ zurückholen</button>` : ''}</div></div><button class="btn n" data-a="farm">Zurück</button>`); }
 /* Neu beginnen: der bisherige Hof bleibt als eine Sicherung auf dem Gerät */
 function oldFarm() { try { return load(localStorage.getItem(SAVE+'-alt')); } catch (e) { return null; } }
 function keepFarm() { try { const t=JSON.stringify(S,(k,v) => k==='id' ? undefined : v); localStorage.setItem(SAVE+'-alt',t); return localStorage.getItem(SAVE+'-alt')===t; } catch (e) { return false; } }
@@ -652,7 +680,7 @@ function openWelcome() { open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. W
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
 const ACT = {
-  close, help:openHelp, tour(){ if (TOUR[S.tour].id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); }, tourend(){ S.tour=-1; hud(); save(); toast('Die Anleitung findest du im Bauernhaus.'); },
+  close, help:openHelp, tour(){ if (TOUR[S.tour].id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); }, tourend(){ S.tour=-1; hud(); save(); toast('Die Anleitung findest du im Menü oben links.'); },
   done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
   no(l){ toast('Das gibt es ab Level '+l+'.'); }, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.orders[i]=newOrder(+i); hud(); save(); openOrders(); },
@@ -666,14 +694,14 @@ const ACT = {
   resetok(){ if (!keepFarm()) { toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); return; } useFarm(fresh()); },
   back(){ const o=oldFarm(); if (!o) return; open('Hof zurückholen?', `<p><b>${esc(o.farm)}</b> kommt zurück. Der jetzige Hof <b>${esc(S.farm)}</b> wird dafür aufgehoben.</p><div class="row"><button class="btn n" data-a="close">Abbrechen</button><button class="btn" data-a="backok">Zurückholen</button></div>`); },
   backok(){ const o=oldFarm(); if (o&&keepFarm()) useFarm(o); else toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); },
-  sound(){ S.sound=S.sound?0:1; save(); const b=document.querySelector('[data-a=sound]'); b.textContent='Ton: '+(S.sound?'an':'aus'); sfx('pick'); },
+  sound(){ S.sound=S.sound?0:1; save(); audio(); sfx('pick'); openFarm(); }, rename:openName, parents:openParents,
   export(){ save(); const t=$('code'); t.value=enc(JSON.stringify(S)); t.select(); const m=s => $('imsg')&&($('imsg').textContent=s); navigator.clipboard?.writeText(t.value).then(() => m('Kopiert.'),() => m('Bitte den markierten Text von Hand kopieren.')); },
   import(){ let s=null; try { s=load(dec($('code').value)); } catch (e) {} if (!s) return $('imsg').textContent='Dieser Text ist kein gültiger Spielstand. Es wurde nichts verändert.'; S=s; rebuild(); refill(); hud(); save(); close(); toast('Spielstand geladen.'); },
 };
 document.addEventListener('click', e => { const b=e.target.closest('[data-a]'); if (!b||b.disabled) return; audio(); const [f,v]=b.dataset.a.split(':'); ACT[f](v); });
 $('x').onclick=close; $('veil').addEventListener('click', e => { if (e.target.id==='veil'&&S.farm) close(); });
 addEventListener('keydown', e => { if (e.key==='Escape') { if (!$('veil').hidden) { if (S.farm) close(); } else if (mode) setMode(null); } if (e.key==='Enter'&&e.target.id==='nm') (S.farm?ACT.name:ACT.start)(); });
-$('bO').onclick=openOrders; $('bS').onclick=openShop; $('bE').onclick=() => setMode({m:'edit',sel:null}); $('bV').onclick=openStock;
+$('sign').onclick=openFarm; $('bO').onclick=openOrders; $('bS').onclick=openShop; $('bE').onclick=() => setMode({m:'edit',sel:null}); $('bV').onclick=openStock;
 setInterval(() => { if (sheetFn&&$('ttl').textContent===THINGS[workT?.k]?.name&&!$('veil').hidden&&workT.q?.length) { collect(workT); const y=$('body').scrollTop; openWork(workT); $('body').scrollTop=y; } },1000);
 
 /* ----- Töne ----- */
