@@ -122,6 +122,16 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
+const VERSION = '1.6';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const NEWS = [                      // neueste Version zuerst
+  ['1.6', '2. Januar 2027', ['Im Menü steht jetzt, mit welcher Version du spielst.', 'Neue Versionen werden automatisch geladen.']],
+  ['1.5', '2. Januar 2027', ['Das Hofschild oben links ist jetzt ein Menü.']],
+  ['1.4', '2. Januar 2027', ['Hof neu beginnen und den alten Hof zurückholen.']],
+  ['1.3', '2. Januar 2027', ['Die Karte lässt sich auch beim Umbauen verschieben.', 'Zäune und Wege in Reihen bauen.']],
+  ['1.2', '2. Januar 2027', ['Fachwerkhäuser, Uhren und Futteranzeige.', 'Einfacheres Säen und Einstiegsguide mit Oma Erna.']],
+  ['1.1', '1. Januar 2027', ['Neue Geschichte: Ein Baumhaus für alle.']],
+  ['1.0', '1. Januar 2027', ['Die erste Version.']],
+];
 const N = 14;                       // Größe des Hofs in Kacheln
 const SAVE = 'kleiner-bauernhof-v1';
 
@@ -229,6 +239,7 @@ const IC = {
   book:'<path d="M5 9c7-3 14-2 19 2v31c-5-4-12-5-19-2zM43 9c-7-3-14-2-19 2v31c5-4 12-5 19-2z" fill="#fff" stroke="#3f83c4" stroke-width="3.500" stroke-linejoin="round"/><path d="M10 17c3-1 6-1 9 1M10 25c3-1 6-1 9 1M29 18c3-2 6-2 9-1M29 26c3-2 6-2 9-1" stroke="#9dbdd0" stroke-width="2.500" fill="none"/>',
   ton:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#8a5bb8"/><path d="M31 17c4 4 4 10 0 14M36 11c8 7 8 19 0 26" stroke="#8a5bb8" stroke-width="4" fill="none" stroke-linecap="round"/>',
   stumm:'<path d="M6 18h8l12-10v32L14 30H6z" fill="#a89c86"/><path d="M32 18l11 12M43 18L32 30" stroke="#d8413f" stroke-width="4.500" stroke-linecap="round"/>',
+  neu:'<circle cx="24" cy="24" r="20" fill="#3f83c4"/><circle cx="24" cy="14" r="3.500" fill="#fff"/><path d="M20 21h7v14h4v4H18v-4h4V25h-2z" fill="#fff"/>',
   eltern:'<path d="M12 21v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#7c8a96" stroke-width="5"/><path d="M7 21h34v22H7z" fill="#e8a92c"/><circle cx="24" cy="30" r="4" fill="#6b3c20"/><path d="M22 31h4v7h-4z" fill="#6b3c20"/>',
   clock:'<circle cx="24" cy="24" r="19" fill="#fff" stroke="#8a5230" stroke-width="4"/><path d="M24 13v11l8 5" stroke="#8a5230" stroke-width="4" fill="none" stroke-linecap="round"/>',
   check:'<circle cx="24" cy="24" r="20" fill="#4f9a34"/><path d="M14 25l7 7 14-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -243,7 +254,7 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{weizen:4}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, ver:2};
+  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{weizen:4}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, ver:2, seen:VERSION};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
   add('haus',1,1); add('brett',3,5); add('baeckerei',6,2); add('huehner',1,6,{c:2});
   for (let x=5;x<8;x++) for (let y=6;y<8;y++) add('feld',x,y,{crop:'weizen',t:now()-20000});
@@ -253,6 +264,7 @@ function fresh() {
 }
 // Alte Spielstände anpassen: Der frühere Stall wird zum Baumhaus (gleiche Größe, gleicher Platz)
 function migrate(s) {
+  if (!('seen' in s)) s.seen = s.farm ? '' : VERSION;
   if (s.farm && !('tour' in s)) { s.tour = -1; s.ver = 1; }     // wer schon spielt, bekommt statt der Führung die Neuigkeiten
   s.things.forEach(t => { if (t.k==='stall') t.k = 'baumhaus'; });
   if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
@@ -668,8 +680,31 @@ function openFarm() {
   <button class="menu" data-a="rename">${ic('pen','')}<span>Hofnamen ändern</span></button>
   <button class="menu" data-a="sound">${ic(S.sound?'ton':'stumm','')}<span>Ton ist ${S.sound?'an':'aus'}</span></button>
   <button class="menu" data-a="parents">${ic('eltern','')}<span>Für Eltern</span></button>
+  <button class="menu" data-a="version">${ic('neu','')}<span>Version ${VERSION}<small id="vs" style="display:block;font-weight:600">${verText()}</small></span></button>
   <p style="text-align:center">${S.done} ${S.done===1?'Auftrag':'Aufträge'} geliefert, ${S.things.length} Dinge auf dem Hof</p>`);
+  checkVersion();
 }
+/* Version: fragt auf GitHub nach der neuesten index.html und lädt sie, sobald niemand mitten in etwas ist */
+let verState='wait', verNew='', verLast=0;
+const ONLINE = location.hostname==='localhost' || /github\.io$/.test(location.hostname);      // in der Claude-Vorschau wird nicht geprüft
+const newer = (a,b) => { const x=a.split('.').map(Number), y=b.split('.').map(Number); for (let i=0;i<3;i++) if ((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); return false; };
+const verText = () => !ONLINE ? 'Vorschau, ohne Prüfung auf Neues' : {wait:'Ich schaue nach, ob es etwas Neues gibt …', ok:'Du hast die neueste Version.', off:'Kein Internet, Prüfung nicht möglich.', neu:`Version ${verNew} ist da und wird gleich geladen.`, lag:`Version ${verNew} ist unterwegs. Bitte in ein paar Minuten neu öffnen.`}[verState];
+function verShow() { const e=$('vs'); if (e) e.textContent=verText(); }
+async function checkVersion() {
+  if (!ONLINE) return; verLast=now();
+  try { const a=await fetch('index.html?pruefen='+now(),{cache:'no-store'}); if (!a.ok) throw 0; const m=(await a.text()).match(/const VERSION = '([\d.]+)'/); if (!m) throw 0;
+    verNew=m[1]; let tried=''; try { tried=sessionStorage.getItem('bauernhof-neu'); } catch (e) {} verState = !newer(verNew,VERSION) ? 'ok' : tried===verNew ? 'lag' : 'neu';
+  } catch (e) { verState='off'; }
+  verShow(); if (verState==='neu') applyVersion();
+}
+function applyVersion(force) {
+  if (verState!=='neu') return; if (!force&&(!$('veil').hidden||mode||seedAt||g0)) return;
+  save(); try { sessionStorage.setItem('bauernhof-neu',verNew); } catch (e) { verState='lag'; verShow(); return; }
+  toast('Neue Version wird geladen …'); setTimeout(() => location.reload(),700);
+}
+setInterval(() => { if (document.hidden) return; if (verState==='neu') applyVersion(); else if (now()-verLast>15*60000) checkVersion(); },5000);
+const newsHtml = ([v,d,l]) => `<div class="ord"><h3>Version ${v}</h3><small style="justify-content:flex-start">${d}</small>${l.map(t => `<p>${t}</p>`).join('')}</div>`;
+function openVersion() { open('Version '+VERSION, `<p id="vs">${verText()}</p><div class="row"><button class="btn n" data-a="farm">Zurück</button>${verState==='neu' ? '<button class="btn" data-a="update">Jetzt laden</button>' : ONLINE ? '<button class="btn" data-a="check">Nochmal prüfen</button>' : ''}</div><p></p>${NEWS.map(newsHtml).join('')}`); }
 function openName() { open('Hofnamen ändern', `<input id="nm" maxlength="24" value="${esc(S.farm)}" aria-label="Name des Hofs" autocomplete="off"><div class="row"><button class="btn n" data-a="farm">Zurück</button><button class="btn" data-a="name">Speichern</button></div>`); }
 function openParents() { open('Für Eltern', `<div class="ord"><h3>Spielstand sichern</h3><p>Der Spielstand liegt nur auf diesem Gerät. Kopiere den Text und bewahre ihn auf. Zum Wiederherstellen fügst du ihn hier ein und tippst auf Laden.</p><textarea id="code" rows="3" spellcheck="false"></textarea><div class="row"><button class="btn n" data-a="export">Sichern und kopieren</button><button class="btn n" data-a="import">Laden</button></div><p id="imsg"></p></div><div class="ord"><h3>Hof neu beginnen</h3><p>Startet einen neuen Hof mit Einstiegsguide. Der jetzige Hof wird aufgehoben und lässt sich hier zurückholen.</p><div class="row"><button class="btn n" data-a="reset">Neu beginnen</button>${oldFarm() ? `<button class="btn n" data-a="back">„${esc(oldFarm().farm)}“ zurückholen</button>` : ''}</div></div><button class="btn n" data-a="farm">Zurück</button>`); }
 /* Neu beginnen: der bisherige Hof bleibt als eine Sicherung auf dem Gerät */
@@ -694,7 +729,7 @@ const ACT = {
   resetok(){ if (!keepFarm()) { toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); return; } useFarm(fresh()); },
   back(){ const o=oldFarm(); if (!o) return; open('Hof zurückholen?', `<p><b>${esc(o.farm)}</b> kommt zurück. Der jetzige Hof <b>${esc(S.farm)}</b> wird dafür aufgehoben.</p><div class="row"><button class="btn n" data-a="close">Abbrechen</button><button class="btn" data-a="backok">Zurückholen</button></div>`); },
   backok(){ const o=oldFarm(); if (o&&keepFarm()) useFarm(o); else toast('Das hat nicht geklappt. Dein Hof ist unverändert.'); },
-  sound(){ S.sound=S.sound?0:1; save(); audio(); sfx('pick'); openFarm(); }, rename:openName, parents:openParents,
+  sound(){ S.sound=S.sound?0:1; save(); audio(); sfx('pick'); openFarm(); }, rename:openName, parents:openParents, version:openVersion, update(){ applyVersion(true); }, async check(){ verState='wait'; verShow(); await checkVersion(); if ($('ttl').textContent==='Version '+VERSION&&!$('veil').hidden) openVersion(); },
   export(){ save(); const t=$('code'); t.value=enc(JSON.stringify(S)); t.select(); const m=s => $('imsg')&&($('imsg').textContent=s); navigator.clipboard?.writeText(t.value).then(() => m('Kopiert.'),() => m('Bitte den markierten Text von Hand kopieren.')); },
   import(){ let s=null; try { s=load(dec($('code').value)); } catch (e) {} if (!s) return $('imsg').textContent='Dieser Text ist kein gültiger Spielstand. Es wurde nichts verändert.'; S=s; rebuild(); refill(); hud(); save(); close(); toast('Spielstand geladen.'); },
 };
@@ -711,10 +746,11 @@ function sfx(k) { if (!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o
 
 /* ================= 7. START ================= */
 rebuild(); refill(); makeGround(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
-document.addEventListener('visibilitychange',() => { if (document.hidden) save(); }); addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',() => { if (document.hidden) save(); else if (now()-verLast>60000) checkVersion(); }); addEventListener('pagehide',save);
 hud(); setInterval(hud,1500); if (!S.farm) openWelcome();
-else if (S.ver<2) { S.ver=2; save(); open('Neu auf deinem Hof', `<div class="help">${ic('weizen','')}<p>Säen geht jetzt schneller: Feld antippen, Sorte antippen, fertig.</p></div><div class="help">${ic('mais','')}<p>Über den Tieren siehst du, was sie fressen.</p></div><div class="help">${ic('clock','')}<p>Uhren zeigen, wie lange alles noch dauert.</p></div><div class="help">${ic('shop','')}<p>Alle Gebäude sind jetzt schöne Fachwerkhäuser.</p></div><div class="row"><button class="btn" data-a="close">Weiterspielen</button><button class="btn n" data-a="help">Anleitung ansehen</button></div>`); } requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol==='https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+else if (S.seen!==VERSION) { S.seen=VERSION; save(); open('Neu in Version '+VERSION, newsHtml(NEWS[0])+'<button class="btn" data-a="close">Weiterspielen</button>'); }
+setTimeout(checkVersion,1500);
+if ('serviceWorker' in navigator && ONLINE) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
