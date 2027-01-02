@@ -130,8 +130,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '2.8';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.9';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.9', '2. Januar 2027', ['Träger helfen dir jetzt! Bau ein Trägerhaus, und zwei Träger sammeln fertige Waren ein, ernten reife Felder und füttern die Tiere.', 'Träger essen Brot, aber nur, wenn sie arbeiten: eines für fünf Gänge. Ohne Brot laufen sie langsamer.', 'Auf Steinwegen laufen die Träger schneller.']],
   ['2.8', '2. Januar 2027', ['Opas Obstwiese steht bei der Bank zum Verkauf. Ihre Apfelbäume tragen immer wieder, ganz ohne Säen.', 'Neu: Mosterei für Apfelsaft, und Apfelkuchen in der Bäckerei.', 'Gutsbesitzer Protz lässt sich zum ersten Mal blicken.']],
   ['2.7', '2. Januar 2027', ['Fenster gehen nach dem Antippen nicht mehr von selbst wieder zu. Das traf vor allem das Försterhaus.', 'Knöpfe reagieren zuverlässig, auch während gerade etwas hergestellt wird.']],
   ['2.6', '2. Januar 2027', ['Opas Hof: Die Bank hat ihn vor langer Zeit genommen. Sobald du ein Bauernhaus hast, kannst du ihn Stück für Stück zurückkaufen. Die Bank steht vorn an der Straße.', 'Neu mit dem Wald: Försterhaus und Sägewerk für Holz und Bretter.', 'Neu mit der alten Mühle: Mehl, Tomaten, Nudeln, Nudelauflauf und Pizza.', 'Für das Hofanwesen brauchen die Handwerker jetzt auch Bretter.', 'Tauschst du einen Auftrag, kommt der neue nach einer Minute.']],
@@ -201,6 +202,7 @@ const THINGS = {
   nudel:     {name:'Nudelküche', w:2, d:2, h:80, cost:1500, lv:1, op:2, tab:0, col:5, prod:1, uni:1},
   obst:      {name:'Obstwiese', w:2, d:2, h:66, cost:900, lv:1, op:3, tab:0, prod:1},
   most:      {name:'Mosterei', w:2, d:2, h:80, cost:2500, lv:1, op:3, tab:0, col:5, prod:1, uni:1},
+  traeger:   {name:'Trägerhaus', w:2, d:2, h:80, cost:800, lv:2, tab:0, col:5, prod:1},
   weg:       {name:'Steinweg', w:1, d:1, h:0, cost:3, lv:1, tab:1, paint:1},
   sandweg:   {name:'Sandweg', w:1, d:1, h:0, cost:2, lv:1, tab:1, paint:1},
   zaun:      {name:'Holzzaun', w:1, d:1, h:18, cost:3, lv:1, tab:1, paint:1},
@@ -233,8 +235,9 @@ const OPA = [
    text:['Siehst du den knorrigen Baum da hinten? Den habe ich gepflanzt, als ich so klein war wie ein Gartenzwerg.',['protz','Moment mal! Protz mein Name, Gutsbesitzer. Auf dieser Wiese sollte mein neuer Goldfischteich entstehen! Das nächste Stück schnappe ich mir, verlass dich drauf!'],'Ach, der Protz. Der poltert nur. Die Bäume tragen von ganz allein, du musst nur pflücken. Und aus Äpfeln wird der beste Kuchen der Welt.']},
   {name:'Schafweide', preis:40000, haus:5, bald:1}, {name:'Bienengarten', preis:60000, haus:5, bald:1},
 ];
+const TRAEGER = {jeHaus:2, gaenge:5, tempo:2.2, hunger:.5, weg:.6};          // Träger je Haus, Gänge je Brot, Kacheln pro Sekunde, Tempo ohne Brot, Aufwand auf Steinweg
 const TAUSCH = 60;          // Sekunden, bis nach dem Tauschen ein neuer Auftrag kommt
-const LIMIT = {feld:[8,12,18,24,30], huehner:[1,2,2,3,3], kuehe:[0,1,2,2,3], obst:[2,2,2,2,3]};      // Höchstzahl je Hausstufe, Deko ist frei
+const LIMIT = {feld:[8,12,18,24,30], huehner:[1,2,2,3,3], kuehe:[0,1,2,2,3], obst:[2,2,2,2,3], traeger:[0,1,1,2,3]};      // Höchstzahl je Hausstufe, Deko ist frei
 const COLORS = ['#d9483b','#3f83c4','#e8a92c','#8a5bb8','#4b9b5b'];   // Dach- und Blumenfarben
 // Haupthaus: Jede Stufe schaltet Neues frei (lv bei ITEMS und THINGS). need/coins/min = Kosten und Bauzeit, um DIESE Stufe zu bauen (Excel, Blatt Haupthaus). h = Höhe, rauch = Schornstein
 const HOUSE = [
@@ -333,7 +336,7 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, haus:1, bau:{g:{}}, opa:{n:0,p:0,brief:0}, warte:[0,0,0], inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, land:0, ver:5, seen:VERSION};
+  const s = {v:1, farm:'', coins:60, stars:0, haus:1, bau:{g:{}}, opa:{n:0,p:0,brief:0}, warte:[0,0,0], tr:{n:0,satt:0,an:{holen:1,ernten:1,futter:1}}, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, land:0, ver:5, seen:VERSION};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
   add('haus',1,1); for (let x=5;x<7;x++) for (let y=6;y<8;y++) add('feld',x,y);
   add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('apfelbaum',11,10); add('busch',12,8);
@@ -352,6 +355,7 @@ function migrate(s) {
   }
   s.haus = Math.max(1, Math.min(HOUSE.length, s.haus|0)); if (!s.bau||!s.bau.g) s.bau = {g:{}};
   if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
+  { const o = s.tr||{}, a = o.an||{}; s.tr = {n:Math.max(0,o.n|0), satt:o.satt ? 1 : 0, an:{holen:a.holen===0?0:1, ernten:a.ernten===0?0:1, futter:a.futter===0?0:1}}; }
   { const o = s.opa||{}; s.opa = {n:Math.max(0,Math.min(OPA.length,o.n|0)), p:Math.max(0,o.p|0), brief:o.brief ? 1 : 0}; if (!Array.isArray(s.warte)) s.warte = [0,0,0]; }
   if (s.story===1 && Array.isArray(s.orders)) s.orders = s.orders.map(o => o && o.story && o.who!==STORIES[1].steps[0].who ? null : o);
 }
@@ -502,6 +506,7 @@ const DRAW = {
     zaunx(.06); zauny(.06); const B=(x,y) => { const q=P(x,y); g.save(); g.translate(q[0],q[1]); g.scale(.86,.86); g.translate(0,-TH); const [a,b]=P(.5,.5); g.translate(0,0); tree(g,n===2 ? '#e5383b' : n===1 ? '#b7d957' : 0,'#58a740'); g.restore(); };
     B(.55,.5); B(1.45,.5); B(.55,1.4); B(1.45,1.4); { const [x,y]=P(1,1.72); el(g,x,y,12,5,'rgba(40,70,15,.25)'); poly(g,[[x-10,y-10],[x+10,y-10],[x+8,y],[x-8,y]],'#b9823f'); line(g,[x-9,y-5],[x+9,y-5],1.5,'#8a5a28'); if (n===2) [-6,-1,4].forEach(a => el(g,x+a,y-11,3.8,3.8,'#e5383b')); else el(g,x,y-10,9,2.6,'#8a5a28'); } zaunx(1.94); zauny(1.94); },
   most(g,c) { laden(g,c,'#f3e0bd','apfelsaft'); for (const [u,v] of [[1.12,1.9],[1.52,1.9]]) { const [x,y]=P(u,v); el(g,x,y,11,5,'rgba(40,70,15,.25)'); poly(g,[[x-9,y-18],[x+9,y-18],[x+9,y],[x-9,y]],'#a5683a'); el(g,x,y,9,4,'#8a5230'); el(g,x,y-18,9,4,'#c48b52'); line(g,[x-9.5,y-5],[x+9.5,y-5],2.2,'#5f6b75'); line(g,[x-9.5,y-13],[x+9.5,y-13],2.2,'#5f6b75'); } const [x,y]=P(1.9,1.5); for (const a of [-4,2,0]) el(g,x+a,y-3-(a===0 ? 4 : 0),3.6,3.6,a>0 ? '#b7d957' : '#e5383b'); },
+  traeger(g,c) { laden(g,c,'#e3e9dd','korb'); const [x,y]=P(1.35,1.98); el(g,x,y,19,7,'rgba(40,70,15,.25)'); el(g,x+9,y-5,7,7,'#5a3219'); el(g,x+9,y-5,4.5,4.5,'#c48b52'); poly(g,[[x-16,y-19],[x+15,y-19],[x+11,y-7],[x-12,y-7]],'#a5683a'); line(g,[x-15,y-15],[x+13,y-15],1.6,'#7a4629'); line(g,[x-15,y-18],[x-27,y-22],3,'#7a4629'); line(g,[x-10,y-7],[x-12,y+1],3,'#7a4629'); for (const [a,b,k] of [[-8,-20,'#e9ab22'],[0,-22,'#e5383b'],[8,-20,'#ff8a24']]) el(g,x+a,y+b,5,4.5,k); },
   weg(g) { flat(g,0,0,1,1,'#a9a08e'); [[.06,.06,.4,.38],[.52,.06,.42,.24],[.06,.5,.26,.44],[.52,.36,.42,.3],[.38,.5,.1,.16],[.38,.72,.56,.22]].forEach(q => flat(g,...q,shade('#cfc7b6',(q[0]+q[1])%.3-.05))); },
   sandweg(g) { flat(g,0,0,1,1,'#dcbf85'); [[.3,.3],[.7,.5],[.4,.75],[.8,.85]].forEach(([x,y]) => el(g,...P(x,y),3,1.6,'#c5a365')); },
   blumen(g,c) { flat(g,.08,.08,.84,.84,'#7b4a29'); flat(g,.12,.12,.76,.76,'#5b9a3c'); const a=[]; for (let y=0;y<3;y++) for (let x=0;x<3;x++) { const p=P(.24+x*.26,.24+y*.26); line(g,p,[p[0],p[1]-7],2,'#3f7d2a'); a.push([p[0],p[1]-9]); } flowers(g,a,c==4 ? '#ff7aa2' : COLORS[c]); },
@@ -654,6 +659,41 @@ function buyLand() {
   const q=wide ? P((a[0]+b[0])/2,b[1]/2) : P(b[0]/2,(a[1]+b[1])/2); cam.x=q[0]; cam.y=q[1]; clampCam(); cnt('land'); sfx('level'); hud(); save(); toast(`Dein Hof hat jetzt ${b[0]*b[1]} Kacheln Platz!`);
 }
 /* ----- Figuren, die herumlaufen ----- */
+/* ----- Träger: holen fertige Ware, ernten und füttern. Gebucht wird am Ziel, auf dem Rückweg geht also nichts verloren. ----- */
+let traeger = [];
+const frei = k => have(k)-wanted(k)-houseNeed(k);          // was Träger nehmen dürfen: nie etwas, das für Aufträge oder das Haus gebraucht wird
+const begehbar = (x,y) => { if (x<0||y<0||x>=NX||y>=NY) return false; const t=at(x,y); return !t||THINGS[t.k].h<=4; };
+const rand = t => { const l=[]; for (let i=0;i<t.w;i++) l.push([t.x+i,t.y+t.d],[t.x+i,t.y-1]); for (let j=0;j<t.d;j++) l.push([t.x+t.w,t.y+j],[t.x-1,t.y+j]); return l.filter(c => begehbar(...c)); };
+function weg(von,nach) {          // kürzester Weg um Gebäude und Zäune herum, Steinweg zählt weniger
+  const start=rand(von), ziel=new Set((THINGS[nach.k].h<=4 ? [[nach.x,nach.y]] : rand(nach)).map(c => c[0]*100+c[1])), d=new Map(), vor=new Map(), offen=[]; start.forEach(c => { const k=c[0]*100+c[1]; d.set(k,0); offen.push([0,k]); });
+  const sx=von.x+von.w/2, sy=von.y+von.d+.1, direkt=[[sx,sy],[nach.x+nach.w/2,nach.y+nach.d+.1]];
+  while (offen.length) { let m=0; for (let i=1;i<offen.length;i++) if (offen[i][0]<offen[m][0]) m=i; const [w,k]=offen.splice(m,1)[0]; if (w>d.get(k)) continue;
+    if (ziel.has(k)) { const l=[]; for (let q=k;q!==undefined;q=vor.get(q)) l.unshift([Math.floor(q/100)+.5,q%100+.5]); return l.length>1 ? l : [l[0],l[0]]; }
+    const x=Math.floor(k/100), y=k%100; for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { if (!begehbar(x+a,y+b)) continue; const o=at(x+a,y+b), n=w+(o&&o.k==='weg' ? TRAEGER.weg : 1), q=(x+a)*100+y+b; if (!(d.get(q)<=n)) { d.set(q,n); vor.set(q,k); offen.push([n,q]); } } }
+  return direkt; }          // eingezäunt: dann geht es geradeaus
+function aufgaben() {          // offene Arbeit, die älteste zuerst
+  const T=now(), weg=new Set(traeger.flatMap(m => m.st==='hin' ? m.ziele : [])), l=[], an=S.tr.an;
+  for (const t of S.things) { if (weg.has(t)) continue; const q=t.q&&t.q[0];
+    if (an.holen&&t.k!=='hofladen'&&q&&T>=q.e) l.push([q.e,t,'holen']);
+    else if (an.ernten&&isRipe(t)) l.push([t.t+ITEMS[t.crop].t*1000,t,'ernten']);
+    else if (an.futter&&isAnimal(t)&&!q) { const [f,n]=fodder(t); if (frei(f)>=n) l.push([T-15000,t,'futter']); } }
+  return l.sort((a,b) => a[0]-b[0]); }
+function traegerTick() {          // jede Sekunde: freie Träger losschicken
+  const h=S.things.filter(t => t.k==='traeger'); traeger=traeger.filter(m => h.includes(m.home)); for (const t of h) for (let i=traeger.filter(m => m.home===t).length;i<TRAEGER.jeHaus;i++) traeger.push({home:t,st:'frei',x:0,y:0,nr:(h.indexOf(t)*2+i)%5,step:0});
+  if (S.tour>=0||mode) return;
+  for (const m of traeger) { if (m.st!=='frei') continue; const a=aufgaben()[0]; if (!a) return;
+    if (S.tr.n%TRAEGER.gaenge===0||!S.tr.satt) { if (frei('brot')>0) { S.inv.brot--; S.tr.satt=1; S.tr.n=0; } else S.tr.satt=0; } S.tr.n++; later();
+    const [,t,was]=a, ziele=[t]; if (was==='ernten') for (const f of bed(t)) if (f!==t&&ziele.length<3&&isRipe(f)&&Math.abs(f.x-t.x)+Math.abs(f.y-t.y)<3&&!traeger.some(o => o.st==='hin'&&o.ziele.includes(f))) ziele.push(f);
+    m.was=was; m.ziele=ziele; m.pfad=weg(m.home,t); m.i=0; [m.x,m.y]=m.pfad[0]; m.st='hin'; m.trag=null; } }
+function traegerArbeit(m) {
+  const t=m.ziele[0]; if (!S.things.includes(t)) return; leise=true;
+  try { if (m.was==='holen'&&t.q&&t.q[0]) { const k=t.q[0].k; if (collect(t)) m.trag=k; } else if (m.was==='ernten') m.ziele.forEach(f => { if (S.things.includes(f)&&isRipe(f)) { m.trag=f.crop; harvest(f); } });
+    else if (m.was==='futter'&&!(t.q&&t.q.length)) { const [f,n]=fodder(t); if (frei(f)>=n&&startJob(t,t.k==='huehner' ? 'ei' : 'milch')) pop(t.x+t.w/2,t.y+t.d/2,f,-n); } } finally { leise=false; } }
+function traegerLauf(m,dt) {
+  if (m.st==='frei') return; if (m.st==='da') { m.pause-=dt; if (m.pause<=0) { traegerArbeit(m); m.st='rueck'; m.pfad=m.pfad.slice().reverse(); m.i=0; } return; }
+  let r=dt*TRAEGER.tempo*(S.tr.satt ? 1 : TRAEGER.hunger); m.step+=dt*(S.tr.satt ? 1 : .6);
+  while (r>0) { const z=m.pfad[m.i+1]; if (!z) { if (m.st==='hin') { m.st='da'; m.pause=.7; } else m.st='frei'; return; } const o=at(Math.floor(m.x),Math.floor(m.y)), f=o&&o.k==='weg' ? 1/TRAEGER.weg : 1, a=z[0]-m.x, b=z[1]-m.y, l=Math.hypot(a,b); if (a-b) m.flip=a-b<0; if (l<=r*f) { [m.x,m.y]=z; m.i++; r-=l/f; } else { m.x+=a/l*r*f; m.y+=b/l*r*f; r=0; } } }
+function traegerBild(g,i,f) { villager(g,i,f); poly(g,[[-11,-24],[-4,-25],[-3,-11],[-10,-10]],'#b9823f'); line(g,[-11,-20],[-4,-21],1.3,'#8a5a28'); line(g,[-10.5,-15],[-3.5,-16],1.3,'#8a5a28'); }
 const walkers = [{k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}];
 const van = {t:0};
 function walk(m,dt) {
@@ -714,22 +754,23 @@ function readyKey(t,T) { if (t.k==='haus') return S.tour<0&&!S.bau.e&&houseReady
 
 let slow=0, maxDpr=2, last=0, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(ts) {
-  requestAnimationFrame(frame); if (ts-last<30) return; slow=ts-last>55&&ts-last<400 ? slow+1 : Math.max(0,slow-1); if (slow>50&&maxDpr>1) { maxDpr-=.5; slow=0; resize(); } const dt=Math.min(.1,(ts-last)/1000); last=ts;
+  requestAnimationFrame(frame); if (ts-last<30) return; slow=ts-last>55&&ts-last<400 ? slow+1 : Math.max(0,slow-1); if (slow>50&&maxDpr>1) { maxDpr-=.5; slow=0; resize(); } const dtVoll=(ts-last)/1000, dt=Math.min(.1,dtVoll); last=ts;
   if (document.hidden) return; edgeScroll(dt); const T=now(), AT=still ? 0 : T, g=ctx;
   g.setTransform(DPR,0,0,DPR,0,0); g.fillStyle='#79b548'; g.fillRect(0,0,W,H);
   g.translate(W/2,H/2); g.scale(cam.z,cam.z); g.translate(-cam.x,-cam.y);
   g.drawImage(ground.c,-ground.ox,-ground.oy,ground.w,ground.h);
   flat(g,-40,NY+.45,80+NX,1.5,'#b58e58'); flat(g,-40,NY+.55,80+NX,1.3,'#d8b67c'); flat(g,-40,NY+1.12,80+NX,.1,'#c5a063');
   if (mode&&(mode.m==='edit'||mode.m==='place')) { g.strokeStyle='rgba(255,255,255,.4)'; g.lineWidth=1.2; g.beginPath(); for (let i=0;i<=NX;i++) { g.moveTo(...P(i,0)); g.lineTo(...P(i,NY)); } for (let i=0;i<=NY;i++) { g.moveTo(...P(0,i)); g.lineTo(...P(NX,i)); } g.stroke(); }
-  const slots=walkers.map(m => { if (!still) walk(m,dt); let at=-1; order.forEach((o,i) => { const f=o.x+o.w<=m.x||o.y+o.d<=m.y, b=m.x<o.x||m.y<o.y; if (f&&!b || (!THINGS[o.k].h && m.x>=o.x&&m.y>=o.y)) at=i; }); return at; });
-  const put = i => walkers.forEach((m,j) => { if (slots[j]!==i) return; const mv=m.wait<=0, f=mv&&((m.step*5|0)%2), p=P(m.x,m.y); blit(g,small(m.k+f,G=>girl(G,f)),p[0],p[1]-(f?1.5:0),m.flip); });
+  { const d=Math.min(1,dtVoll); traeger.forEach(m => traegerLauf(m,d)); } const leute=[...walkers,...traeger.filter(m => m.st!=='frei')];
+  const slots=leute.map(m => { if (!m.home&&!still) walk(m,dt); let at=-1; order.forEach((o,i) => { const f=o.x+o.w<=m.x||o.y+o.d<=m.y, b=m.x<o.x||m.y<o.y; if (f&&!b || (!THINGS[o.k].h && m.x>=o.x&&m.y>=o.y)) at=i; }); return at; });
+  const put = i => leute.forEach((m,j) => { if (slots[j]!==i) return; if (m.home) { const f=m.st==='da' ? 0 : (m.step*6|0)%2, p=P(m.x,m.y); p[0]+=m.nr%2 ? 7 : -7; p[1]+=m.nr%2 ? 3 : -3; blit(g,small('tr'+m.nr+f,G=>traegerBild(G,m.nr,f)),p[0],p[1]-(f ? 1.5 : 0),m.flip); if (m.trag&&m.st==='rueck'&&IMG[m.trag].complete) g.drawImage(IMG[m.trag],p[0]-9,p[1]-62,18,18); return; } const mv=m.wait<=0, f=mv&&((m.step*5|0)%2), p=P(m.x,m.y); blit(g,small(m.k+f,G=>girl(G,f)),p[0],p[1]-(f?1.5:0),m.flip); });
   const vx=W/2/cam.z+30, vy=H/2/cam.z+30, seen=t => { const [x,y]=P(t.x,t.y); return x+t.w*TW>cam.x-vx&&x-t.d*TW<cam.x+vx&&y+(t.w+t.d)*TH+90>cam.y-vy&&y-150<cam.y+vy; };
   put(-1); order.forEach((t,i) => { if (!(mode&&mode.drag&&mode.sel===t)&&seen(t)) drawThing(t,T); put(i); });
   landScene(T);
   // Lieferwagen
   { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,NY+.7)); }
   // Blasen
-  if (!mode) for (const t of order) if (THINGS[t.k].h>4&&seen(t)) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,topOf(t)+18); if (k) bubble(x,y,k,AT); else if (t.k==='haus'&&S.bau.e) pill(x,y-26,clock((S.bau.e-T)/1000),(T-S.bau.s)/(S.bau.e-S.bau.s)); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
+  if (!mode) for (const t of order) if (THINGS[t.k].h>4&&seen(t)) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,topOf(t)+18); if (k) bubble(x,y,k,AT); else if (t.k==='traeger') { if (!S.tr.satt&&S.tr.n) wish(x,y,'brot',1,AT); } else if (t.k==='haus'&&S.bau.e) pill(x,y-26,clock((S.bau.e-T)/1000),(T-S.bau.s)/(S.bau.e-S.bau.s)); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
   if (!mode) if (T-bedT>300||T<bedT) { bedT=T; bedL=beds(T); } if (!mode) for (const [a,b,rest,f] of bedL) pill(...P(a,b,30),clock(rest),f);
   if (seedAt) bed(seedAt).forEach(f => { if (!f.crop) flat(g,f.x+.04,f.y+.04,.92,.92,'rgba(255,240,120,.45)'); });
   { const q=tourTarget(); if (q&&$('veil').hidden&&!seedAt) { const [x,y]=P(q[0],q[1],q[2]), b=Math.abs(Math.sin(AT/280))*12; poly(g,[[x-10,y-52-b],[x+10,y-52-b],[x+10,y-32-b],[x+22,y-32-b],[x,y-8-b],[x-22,y-32-b],[x-10,y-32-b]],'#fff'); poly(g,[[x-7,y-49-b],[x+7,y-49-b],[x+7,y-29-b],[x+14,y-29-b],[x,y-13-b],[x-14,y-29-b],[x-7,y-29-b]],'#d8413f'); } }
@@ -758,13 +799,14 @@ function tap(t) {
     if (t.q&&t.q.length) return toast(`${I.name} in ${secs((t.q[0].e-now())/1000)}`);
     if (startJob(t,k)) { pop(t.x+t.w/2,t.y+t.d/2,f,-n); return toast(`Die ${wer} fressen ${n} ${ITEMS[f].name}. Du hast noch ${S.inv[f]}.`); } return toast(`Die ${wer} brauchen ${n} ${ITEMS[f].name}. Du hast ${S.inv[f]||0}.`);
   }
+  if (t.k==='traeger') return openTraeger();
   if (t.k==='obst') { if (!collect(t)) { if (!t.q||!t.q.length) startJob(t,'apfel'); toast(`Die Äpfel sind in ${secs((t.q[0].e-now())/1000)} reif.`); } return; }
   if (t.k==='hofladen') { cashIn(); return openShelf(); }
   if (THINGS[t.k].prod) { collect(t); return openWork(t); }
   if (t.k==='baumhaus') toast('Von hier oben sieht man den ganzen Hof!'); if (t.k==='teich') toast('Quak, quak!');
 }
 const maxOf = (k,n=stage()) => LIMIT[k] ? LIMIT[k][n-1] : Infinity, countOf = k => S.things.filter(t => t.k===k).length+(S.box[k]||0), full = k => !(S.box[k]>0)&&countOf(k)>=maxOf(k);
-const PLURAL = {feld:'Felder', huehner:'Hühnerhöfe', kuehe:'Kuhweiden', obst:'Obstwiesen'};
+const PLURAL = {feld:'Felder', huehner:'Hühnerhöfe', kuehe:'Kuhweiden', obst:'Obstwiesen', traeger:'Trägerhäuser'};
 const fullMsg = k => `Mehr als ${maxOf(k)} ${maxOf(k)===1 ? THINGS[k].name+' geht' : PLURAL[k]+' gehen'} gerade nicht.${LIMIT[k].some((n,i) => i>=stage()&&n>maxOf(k)) ? ' Baue dein Haus weiter aus.' : ''}`;
 function place(k,x,y) {
   const T=THINGS[k]; if (!free(k,x,y)) return false; if (full(k)) { toast(fullMsg(k)); return false; }
@@ -825,7 +867,8 @@ document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.tar
 
 /* ================= 6. FENSTER UND ANZEIGEN ================= */
 let sheetFn=null, tt;
-function toast(s) { const e=$('toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(() => e.classList.remove('on'),2200); }
+let leise = false;          // Träger arbeiten ohne Meldung und Ton
+function toast(s) { if (leise) return; const e=$('toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(() => e.classList.remove('on'),2200); }
 function open(title,html,fn) { $('ttl').textContent=title; $('body').innerHTML=html; $('veil').hidden=false; $('toast').classList.remove('on'); closeSeed(); tourShow(); $('body').scrollTop=0; sheetFn=fn||null; $('x').hidden=!S.farm; thumbs(); }
 function close() { $('veil').hidden=true; sheetFn=null; tourShow(); }
 function thumbs() { $('body').querySelectorAll('canvas[data-t]').forEach(c => { const s=thingSprite(c.dataset.t,c.dataset.t==='haus' ? (S.things.find(t => t.k==='haus')||{}).c||0 : 0,+c.dataset.n||S.haus), big=c.dataset.big; c.width=222*(big?2:1); c.height=192*(big?2:1); if (big) c.style.cssText='position:static;width:200px;height:173px'; if (c.dataset.t==='haus') { c.width=400; c.height=420; } const g=c.getContext('2d'), T0=THINGS[c.dataset.t], T=c.dataset.t==='haus' ? {...T0,h:150} : T0, bw=(T.w+T.d)*TW+10, bh=(T.w+T.d)*TH+T.h+14, k=Math.min(c.width/bw,c.height/bh,2.6); g.setTransform(k,0,0,k,c.width/2-(T.w-T.d)*TW/2*k,c.height/2-((T.w+T.d)*TH-T.h)/2*k); g.drawImage(s.cv,-s.ox,-s.oy,s.w,s.h); if (DRAW[c.dataset.t+'F']) DRAW[c.dataset.t+'F'](g); }); }
@@ -911,7 +954,7 @@ function tourShow() {
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
 function tourCheck() { tourPrep(); let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { tourPrep(); sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['bank','<b>Opas Hof:</b> Die Bank steht vorn an der Straße. Dort zahlst du Münzen ein und kaufst Opas Hof Stück für Stück zurück. Es gibt keine Frist.'],['apfel','<b>Obstwiese:</b> Die Bäume tragen von selbst immer wieder. Tippe sie an, wenn die Äpfel rot sind.'],['hof','<b>Haus ausbauen:</b> Tippe dein Haus an und bring den Handwerkern Waren. Mit jeder Stufe bekommst du neue Pflanzen, Tiere und Gebäude.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Du kannst ihn bauen, wenn du ein Bauernhaus hast. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne. Wie viele Felder und Ställe du haben darfst, hängt von deinem Haus ab.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['land','<b>Mehr Platz:</b> Unter „Kaufen“ kannst du Waldstücke dazukaufen. Oder du tippst das Schild rechts am Waldrand an.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['bank','<b>Opas Hof:</b> Die Bank steht vorn an der Straße. Dort zahlst du Münzen ein und kaufst Opas Hof Stück für Stück zurück. Es gibt keine Frist.'],['korb','<b>Träger:</b> Im Trägerhaus wohnen zwei Träger. Sie sammeln ein, ernten und füttern. Für fünf Gänge essen sie ein Brot. Tippe das Haus an, um ihnen Aufgaben zu geben.'],['apfel','<b>Obstwiese:</b> Die Bäume tragen von selbst immer wieder. Tippe sie an, wenn die Äpfel rot sind.'],['hof','<b>Haus ausbauen:</b> Tippe dein Haus an und bring den Handwerkern Waren. Mit jeder Stufe bekommst du neue Pflanzen, Tiere und Gebäude.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Du kannst ihn bauen, wenn du ein Bauernhaus hast. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne. Wie viele Felder und Ställe du haben darfst, hängt von deinem Haus ab.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['land','<b>Mehr Platz:</b> Unter „Kaufen“ kannst du Waldstücke dazukaufen. Oder du tippst das Schild rechts am Waldrand an.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => !o ? `<div class="ord"><h3>Neuer Auftrag</h3><p>Kommt in <b data-w="${i}">${clock(((S.warte[i]||0)-now())/1000)}</b>.</p></div>` : `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story||o.guide?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
@@ -931,6 +974,10 @@ let workT=null;
 function openWork(t) { workT=t; const T=now(), q=t.q||[];
   const list=Object.entries(ITEMS).filter(([,i]) => i.at===t.k).map(([k,i]) => `<div class="ord"><div class="row"><h3>${ic(k)} ${i.name}</h3><small>${ic('clock')}${secs(i.t)}</small></div>${lock(i) ? '' : `<div class="both">${stockHtml(k)}</div>`}${lock(i) ? `<p>Braucht noch: ${lock(i)}</p>` : `<div class="row"><div class="need">${needHtml(i.in)}</div><button class="btn" data-a="make:${k}" ${has(i.in)&&q.length<3?'':'disabled'}>Herstellen</button></div>`}</div>`).join('');
   open(THINGS[t.k].name, `<div class="need" id="queue" style="min-height:40px">${q.length ? q.map(j => `<span>${ic(j.k)}${T>=j.e ? 'fertig' : T>=j.s ? secs((j.e-T)/1000) : 'wartet'}</span>`).join('') : 'Hier ist gerade nichts in Arbeit. Bis zu 3 Sachen passen hinein.'}</div>${list}`, () => openWork(t)); }
+function openTraeger(keep) {
+  const y=keep ? $('body').scrollTop : 0, n=S.things.filter(t => t.k==='traeger').length*TRAEGER.jeHaus, rest=TRAEGER.gaenge-S.tr.n, an=S.tr.an;
+  const hunger=S.tr.n ? !S.tr.satt : frei('brot')<1;
+  open('Trägerhaus', `<div class="ord"><h3>${n} Träger</h3><p>${!hunger ? S.tr.n&&rest>0 ? `Sie sind satt. Das nächste Brot essen sie nach ${rest} ${rest===1 ? 'Gang' : 'Gängen'}.` : 'Beim nächsten Gang essen sie ein Brot.' : '<b>Sie haben Hunger</b> und laufen nur halb so schnell. Back ihnen ein Brot!'}</p><div class="both">${stockHtml('brot')}</div></div><p>Was sollen sie tun?</p>${[['holen','Fertige Waren einsammeln','korb'],['ernten','Reife Felder ernten','weizen'],['futter','Hühner und Kühe füttern','mais']].map(([k,t,i]) => `<div class="ord"><div class="row"><span class="row" style="justify-content:flex-start">${ic(i)}<b>${t}</b></span><button class="btn ${an[k] ? '' : 'n'}" data-a="trarb:${k}" aria-pressed="${!!an[k]}">${an[k] ? 'An' : 'Aus'}</button></div></div>`).join('')}<p>Was du für Aufträge oder dein Haus brauchst, verfüttern und essen sie nie. Auf Steinwegen laufen sie schneller.</p>`, () => openTraeger(true)); if (keep) $('body').scrollTop=y; }
 /* Hofladen */
 const shelfCount = () => S.shop.slots.reduce((a,x) => a+(x ? x.n : 0), 0);
 const rank = () => { let i=0; while (i<RANKS.length-1&&S.ruf>=RANKS[i+1][1]) i++; return i; };
@@ -952,7 +999,7 @@ function shopNews() {          // Meldungen erst zeigen, wenn gerade nichts ande
   else if (rankMsg) { const m=rankMsg; rankMsg=''; shopAway=0; sfx('level'); open('Dein Ansehen wächst!', `<div class="row" style="justify-content:center">${ic('ruf','')}</div><p>Im Dorf bist du jetzt <b>${m}</b>. Dafür bekommst du 3 Sterne und einen Regalplatz mehr im Hofladen.</p><button class="btn" data-a="close">Weiter</button>`); $('body').querySelector('svg').style.cssText='width:90px;height:90px'; }
   else if (shopAway) { toast(`Im Hofladen ${shopAway===1 ? 'wurde 1 Sache' : 'wurden '+shopAway+' Sachen'} verkauft.`); shopAway=0; }
 }
-setInterval(() => { if (held()) return; shopTick(); houseTick(); orderTick(); shopNews(); },1000);
+setInterval(() => { if (held()) return; shopTick(); houseTick(); orderTick(); traegerTick(); shopNews(); },1000);
 function cashIn() { const c=S.shop.cash; if (!c) return; S.shop.cash=0; S.coins+=c; const h=S.things.find(t => t.k==='hofladen'); pop(h.x+1,h.y+1,'coin',c); sfx('deliver'); later(); }
 function openShelf(keep) {
   const y=keep ? $('body').scrollTop : 0, o=S.shop, a=rank(), nx=RANKS[a+1], base=RANKS[a][1], left=Math.max(0,SHOP.every-(now()-o.t)/1000);
@@ -1013,7 +1060,7 @@ function openFarms() {
     return `<div class="ord" ${i===cur?'style="background:#e4f4d3;border-color:#b9dc94"':''}><h3>${esc(o.farm)}</h3><small style="justify-content:flex-start">${HOUSE[o.haus-1].name}, ${o.coins} Münzen, ${o.done} ${o.done===1?'Auftrag':'Aufträge'} geliefert</small><div class="row" style="margin-top:8px">${i===cur ? '<b>Diesen Hof spielst du gerade.</b>' : `<button class="btn n" data-a="slotdel:${i}">Löschen</button><button class="btn" data-a="slot:${i}">Spielen</button>`}</div></div>`; }).join('')); }
 function useFarm(s,i) {          // Hof wechseln: erst den jetzigen sichern, dann umschalten
   if (S.farm&&!save()) { toast('Das Speichern hat nicht geklappt. Du bleibst auf diesem Hof.'); return false; }
-  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; hausMsg=false; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; felling=null; setMode(null); setLand(); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
+  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; hausMsg=false; traeger=[]; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; felling=null; setMode(null); setLand(); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
 function openWelcome() { const other=[0,1,2].some(i => i!==cur&&readSlot(i)); open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><div class="row"><button class="btn" data-a="start">Los gehts!</button>${other ? '<button class="btn n" data-a="farms">Zurück zu meinen Höfen</button>' : ''}</div>`); }
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
@@ -1023,7 +1070,7 @@ const ACT = {
   shback(i){ const x=S.shop.slots[+i]; if (x) { S.inv[x.k]=have(x.k)+x.n; S.shop.slots[+i]=null; sfx('pick'); later(); } openShelf(true); }, land:openLand, landok:buyLand, help:openHelp, tour(){ const q=TOUR[S.tour]; if (!q) return; if (q.go) { tourPrep(); cam.x=0; cam.y=250; clampCam(); setMode({m:'place',k:q.go}); return; } if (q.id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); },
   tourend(){ const fehlt=['huehner','baeckerei'].filter(k => !owns(k)); fehlt.forEach(gift); S.tour=-1; if (S.orders[0]&&S.orders[0].guide) S.orders[0]=null; refill(); tab=fehlt.length ? 0 : 1; hud(); save(); toast(fehlt.length ? `${fehlt.map(k => THINGS[k].name).join(' und ')} ${fehlt.length>1?'liegen':'liegt'} für dich unter Kaufen bereit.` : 'Die Anleitung findest du im Menü oben links.'); },
   done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
-  voll(k){ toast(fullMsg(k)); }, no(k){ const T=THINGS[k]; toast(T.lv>stage() ? 'Dafür brauchst du ein größeres Haus: '+lock(T)+'.' : 'Dafür kaufst du zuerst bei der Bank zurück: '+lock(T)+'.'); }, bank(){ openBank(); }, zahl:payBank, haus(){ openHouse(); }, bring:bringHouse, bauen:startHouse, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
+  voll(k){ toast(fullMsg(k)); }, no(k){ const T=THINGS[k]; toast(T.lv>stage() ? 'Dafür brauchst du ein größeres Haus: '+lock(T)+'.' : 'Dafür kaufst du zuerst bei der Bank zurück: '+lock(T)+'.'); }, bank(){ openBank(); }, trarb(k){ S.tr.an[k]=S.tr.an[k] ? 0 : 1; save(); openTraeger(true); }, zahl:payBank, haus(){ openHouse(); }, bring:bringHouse, bauen:startHouse, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.warte[i]=now()+TAUSCH*1000; refill(); hud(); save(); openOrders(); },
   place(k){ close(); setMode({m:'place',k}); },
   make(k){ if (startJob(workT,k)) openWork(workT); },
@@ -1056,7 +1103,7 @@ setInterval(() => { if (!held()&&sheetFn&&$('ttl').textContent===THINGS[workT?.k
 /* ----- Töne ----- */
 let ac=null; function audio() { if (!S.sound) return; try { ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if (ac.state==='suspended') ac.resume(); } catch (e) {} }
 const NOTES={pick:[660,880],plant:[330],place:[220,330],deliver:[523,659,784],level:[523,659,784,1047]};
-function sfx(k) { if (!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o=ac.createOscillator(), v=ac.createGain(), t=ac.currentTime+i*.09; o.type='triangle'; o.frequency.value=f; v.gain.setValueAtTime(.13,t); v.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.22); }); }
+function sfx(k) { if (leise||!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o=ac.createOscillator(), v=ac.createGain(), t=ac.currentTime+i*.09; o.type='triangle'; o.frequency.value=f; v.gain.setValueAtTime(.13,t); v.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.22); }); }
 
 /* ================= 7. START ================= */
 setLand(); rebuild(); refill(); shopTick(); houseTick(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
