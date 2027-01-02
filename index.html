@@ -56,6 +56,7 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 .lvbox b{font-size:19px}
 .lvbar{height:14px;background:#e9d5a4;border-radius:9px;overflow:hidden;margin:5px 0 7px}
 .lvbar i{display:block;height:100%;background:var(--sun)}
+.homes{display:flex;gap:10px;justify-content:center;margin-bottom:6px}.homes figure{margin:0;flex:1;max-width:240px;text-align:center;background:#dff0c8;border-radius:16px;padding:6px}.homes canvas{position:static;width:100%;height:auto;display:block}
 .help{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:9px}
 .help svg{width:46px;height:46px;flex:none}
 .help p{margin:0!important}
@@ -82,6 +83,7 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 .tabs button[aria-pressed=true]{background:var(--wood);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px}
 .card{background:#fff;border-radius:16px;border-bottom:4px solid #ead9ae;padding:8px 5px;text-align:center;line-height:1.2;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px}
+.card b{max-width:100%;hyphens:auto;overflow-wrap:anywhere}
 .card canvas,.card>svg{position:static;width:74px;height:64px}
 .card>svg{width:50px;height:50px}
 .card small,.ord small{font-size:14px;font-weight:600;display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center}
@@ -128,10 +130,11 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '2.3';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '2.4';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['2.4', '2. Januar 2027', ['Level gibt es nicht mehr. Jetzt baust du dein Haus aus: von der Kate bis zum Hofanwesen. Jede Stufe bringt neue Sachen für deinen Hof.', 'Tippe dein Haus an, um Waren zur Baustelle zu bringen und den Ausbau zu starten.', 'Alles, was du schon hattest, bleibt dir erhalten.']],
   ['2.3', '2. Januar 2027', ['Mehr Platz! Unter „Kaufen“ kannst du deinen Hof in vier Schritten vergrößern. Oder tippe das Schild rechts am Waldrand an.']],
-  ['2.2', '2. Januar 2027', ['Neu: der Hofladen! Ab Level 2 findest du ihn unter „Kaufen“. Dorfbewohner kaufen dort deine Waren, und dein Ansehen wächst.', 'Waren mit höherem Level sind jetzt viel mehr wert. Weizen wächst dafür etwas langsamer.', 'Der Knopf „Laden“ heißt jetzt „Kaufen“.']],
+  ['2.2', '2. Januar 2027', ['Neu: der Hofladen! Du findest ihn unter „Kaufen“. Dorfbewohner kaufen dort deine Waren, und dein Ansehen wächst.', 'Feinere Waren sind jetzt viel mehr wert. Weizen wächst dafür etwas langsamer.', 'Der Knopf „Laden“ heißt jetzt „Kaufen“.']],
   ['2.1', '2. Januar 2027', ['Überall steht jetzt, wie viel du von etwas hast und wie viel in Aufträgen gesucht wird.']],
   ['2.0', '2. Januar 2027', ['Jetzt passen bis zu 3 Höfe auf ein Gerät. Du findest sie im Menü unter „Meine Höfe“.', 'Ein neuer Hof beginnt klein, und du baust ihn mit Oma Erna selbst auf.']],
   ['1.8', '2. Januar 2027', ['Die Anleitung erklärt jetzt, wie Beete funktionieren.']],
@@ -149,58 +152,65 @@ const LAND = [[14,14,0],[18,14,500],[18,18,1500],[22,18,3000],[22,22,6000]];
 let NX = 14, NY = 14;               // aktuelle Größe des Hofs in Kacheln
 const SAVE = 'kleiner-bauernhof-v1';
 
-// Alle Waren: name, v = Wert in Münzen (aus Kleiner-Bauernhof-Wirtschaft.xlsx), p = Punkte fürs Level, lv = ab Level
+// Alle Waren: name, v = Wert in Münzen (aus Kleiner-Bauernhof-Wirtschaft.xlsx), lv = ab welcher Hausstufe (siehe HOUSE)
 // Feldfrüchte haben t (Sekunden), Produkte haben zusätzlich in (Zutaten) und at (Gebäude)
 const ITEMS = {
-  weizen:    {name:'Weizen', v:3, p:3, lv:1, t:20, crop:1},
-  mais:      {name:'Mais', v:5, p:5, lv:2, t:30, crop:1},
-  karotte:   {name:'Karotten', v:11, p:7, lv:3, t:60, crop:1},
-  erdbeere:  {name:'Erdbeeren', v:26, p:10, lv:5, t:120, crop:1},
-  ei:        {name:'Eier', v:8, p:10, lv:1, t:40, at:'huehner', in:{weizen:2}, n:3},
-  milch:     {name:'Milch', v:18, p:14, lv:2, t:50, at:'kuehe', in:{mais:2}, n:2},
-  brot:      {name:'Brot', v:15, p:14, lv:1, t:20, at:'baeckerei', in:{weizen:2}},
-  kkuchen:   {name:'Karottenkuchen', v:78, p:50, lv:4, t:75, at:'baeckerei', in:{karotte:2, ei:1, weizen:1}},
-  torte:     {name:'Erdbeertorte', v:162, p:72, lv:6, t:120, at:'baeckerei', in:{erdbeere:2, ei:1, milch:1}},
-  butter:    {name:'Butter', v:58, p:34, lv:3, t:40, at:'molkerei', in:{milch:2}},
-  kaese:     {name:'Käse', v:99, p:52, lv:4, t:75, at:'molkerei', in:{milch:3}},
-  saft:      {name:'Karottensaft', v:57, p:28, lv:4, t:40, at:'kueche', in:{karotte:3}},
-  marmelade: {name:'Erdbeermarmelade', v:127, p:42, lv:5, t:75, at:'kueche', in:{erdbeere:3}},
+  weizen:    {name:'Weizen', v:3, lv:1, t:20, crop:1},
+  mais:      {name:'Mais', v:5, lv:2, t:30, crop:1},
+  karotte:   {name:'Karotten', v:11, lv:3, t:60, crop:1},
+  erdbeere:  {name:'Erdbeeren', v:26, lv:4, t:120, crop:1},
+  ei:        {name:'Eier', v:8, lv:1, t:40, at:'huehner', in:{weizen:2}, n:3},
+  milch:     {name:'Milch', v:18, lv:2, t:50, at:'kuehe', in:{mais:2}, n:2},
+  brot:      {name:'Brot', v:15, lv:1, t:20, at:'baeckerei', in:{weizen:2}},
+  kkuchen:   {name:'Karottenkuchen', v:78, lv:3, t:75, at:'baeckerei', in:{karotte:2, ei:1, weizen:1}},
+  torte:     {name:'Erdbeertorte', v:162, lv:4, t:120, at:'baeckerei', in:{erdbeere:2, ei:1, milch:1}},
+  butter:    {name:'Butter', v:58, lv:3, t:40, at:'molkerei', in:{milch:2}},
+  kaese:     {name:'Käse', v:99, lv:3, t:75, at:'molkerei', in:{milch:3}},
+  saft:      {name:'Karottensaft', v:57, lv:3, t:40, at:'kueche', in:{karotte:3}},
+  marmelade: {name:'Erdbeermarmelade', v:127, lv:4, t:75, at:'kueche', in:{erdbeere:3}},
 };
 // Alles, was auf dem Hof stehen kann: w/d = Grundfläche, h = Höhe (zum Antippen), cost = Münzen, star = Sterne
 const THINGS = {
   haus:      {name:'Bauernhaus', w:3, d:3, h:110, fix:1, col:5},
   brett:     {name:'Auftragstafel', w:1, d:1, h:50, fix:1},
   feld:      {name:'Feld', w:1, d:1, h:4, cost:15, lv:1, tab:0, paint:1},
-  huehner:   {name:'Hühnerhof', w:2, d:2, h:40, cost:120, lv:3, tab:0, col:5, prod:1},
+  huehner:   {name:'Hühnerhof', w:2, d:2, h:40, cost:120, lv:1, tab:0, col:5, prod:1},
   kuehe:     {name:'Kuhweide', w:3, d:2, h:36, cost:70, lv:2, tab:0, prod:1},
   baeckerei: {name:'Bäckerei', w:2, d:2, h:80, cost:0, lv:99, tab:0, col:5, prod:1, uni:1},
   molkerei:  {name:'Molkerei', w:2, d:2, h:80, cost:140, lv:3, tab:0, col:5, prod:1, uni:1},
-  kueche:    {name:'Saftküche', w:2, d:2, h:80, cost:220, lv:4, tab:0, col:5, prod:1, uni:1},
+  kueche:    {name:'Saftküche', w:2, d:2, h:80, cost:220, lv:3, tab:0, col:5, prod:1, uni:1},
   hofladen:  {name:'Hofladen', w:2, d:2, h:80, cost:80, lv:2, tab:0, col:5, prod:1, uni:1},
   weg:       {name:'Steinweg', w:1, d:1, h:0, cost:3, lv:1, tab:1, paint:1},
   sandweg:   {name:'Sandweg', w:1, d:1, h:0, cost:2, lv:1, tab:1, paint:1},
   zaun:      {name:'Holzzaun', w:1, d:1, h:18, cost:3, lv:1, tab:1, paint:1},
-  wzaun:     {name:'Weißer Zaun', w:1, d:1, h:18, cost:5, lv:2, tab:1, paint:1},
+  wzaun:     {name:'Weißer Zaun', w:1, d:1, h:18, cost:5, lv:1, tab:1, paint:1},
   blumen:    {name:'Blumenbeet', w:1, d:1, h:10, cost:6, lv:1, tab:1, paint:1, col:5},
   busch:     {name:'Busch', w:1, d:1, h:20, cost:5, lv:1, tab:1, paint:1},
   apfelbaum: {name:'Apfelbaum', w:1, d:1, h:72, cost:15, lv:1, tab:1},
   tanne:     {name:'Tanne', w:1, d:1, h:76, cost:12, lv:1, tab:1},
-  heu:       {name:'Heuballen', w:1, d:1, h:24, cost:10, lv:2, tab:1},
-  bank:      {name:'Bank', w:1, d:1, h:22, cost:18, lv:2, tab:1, col:5},
-  laterne:   {name:'Laterne', w:1, d:1, h:54, cost:20, lv:3, tab:1},
-  scheuche:  {name:'Vogelscheuche', w:1, d:1, h:54, cost:25, lv:3, tab:1},
-  kuerbis:   {name:'Kürbisse', w:1, d:1, h:18, cost:14, lv:4, tab:1},
+  heu:       {name:'Heuballen', w:1, d:1, h:24, cost:10, lv:1, tab:1},
+  bank:      {name:'Bank', w:1, d:1, h:22, cost:18, lv:1, tab:1, col:5},
+  laterne:   {name:'Laterne', w:1, d:1, h:54, cost:20, lv:1, tab:1},
+  scheuche:  {name:'Vogelscheuche', w:1, d:1, h:54, cost:25, lv:1, tab:1},
+  kuerbis:   {name:'Kürbisse', w:1, d:1, h:18, cost:14, lv:1, tab:1},
   brunnen:   {name:'Brunnen', w:1, d:1, h:50, star:4, lv:1, tab:2, col:5},
   rosen:     {name:'Kirschbaum', w:1, d:1, h:72, star:5, lv:1, tab:2},
-  spring:    {name:'Springbrunnen', w:2, d:2, h:46, star:10, lv:2, tab:2},
-  schaukel:  {name:'Schaukel', w:2, d:1, h:56, star:12, lv:2, tab:2, col:5},
-  muehle:    {name:'Windmühle', w:2, d:2, h:120, star:20, lv:3, tab:2, col:5},
+  spring:    {name:'Springbrunnen', w:2, d:2, h:46, star:10, lv:1, tab:2},
+  schaukel:  {name:'Schaukel', w:2, d:1, h:56, star:12, lv:1, tab:2, col:5},
+  muehle:    {name:'Windmühle', w:2, d:2, h:120, star:20, lv:1, tab:2, col:5},
   teich:     {name:'Ententeich', w:3, d:2, h:8, gift:1, uni:1},
   baumhaus:  {name:'Baumhaus', w:2, d:2, h:96, gift:1, uni:1, col:5},
   zelt:      {name:'Festzelt', w:3, d:3, h:100, gift:1, uni:1, col:5},
 };
 const COLORS = ['#d9483b','#3f83c4','#e8a92c','#8a5bb8','#4b9b5b'];   // Dach- und Blumenfarben
-const LEVEL = [0,30,80,160,290,480,740,1100,1600,2300];              // Erfahrung bis zum nächsten Level
+// Haupthaus: Jede Stufe schaltet Neues frei (lv bei ITEMS und THINGS). need/coins/min = Kosten und Bauzeit, um DIESE Stufe zu bauen (Excel, Blatt Haupthaus). h = Höhe, rauch = Schornstein
+const HOUSE = [
+  {name:'Kate', h:62, rauch:[.95,1.2,74]},
+  {name:'Bauernhaus', h:110, rauch:[.93,1.08,116], coins:150, min:1, need:{brot:6, ei:6}},
+  {name:'Großes Bauernhaus', h:132, rauch:[.73,1.08,150], coins:1500, min:5, need:{brot:15, ei:20, milch:15}},
+  {name:'Gutshaus', h:136, rauch:[.63,.98,150], coins:6000, min:15, need:{kkuchen:10, butter:12, kaese:12, saft:12}},
+  {name:'Hofanwesen', h:168, rauch:[.63,.98,150], coins:20000, min:30, need:{kkuchen:20, torte:15, kaese:25, marmelade:15}},
+];
 // Hofladen: alle 60 Sekunden kauft ein Kunde 1 Stück. 10 Münzen Umsatz bringen 1 Ansehen.
 const SHOP = {every:60, max:10, slots:4, coinsPerRuf:10};
 const RANKS = [['Unbekannt',0],['Bekannt',300],['Beliebt',1000],['Geschätzt',2500],['Berühmt',6000]];      // jeder neue Rang: 3 Sterne und 1 Regalplatz mehr
@@ -214,7 +224,7 @@ const STORIES = [
     {who:'Mia von nebenan', text:'Auf deinem Hof wäre Platz für ein Baumhaus! Mein Papa hilft uns, aber er braucht erst mal Popcorn-Mais.', need:{mais:5}},
     {who:'Mia von nebenan', text:'Die Bretter sind schon da! Jetzt brauchen wir etwas zum Knabbern beim Sägen.', need:{karotte:5}},
     {who:'Mia von nebenan', text:'Nur noch das Dach! Mit einem richtig guten Picknick schaffen wir es heute.', need:{karotte:4, milch:2, butter:1}}]},
-  {title:'Das große Dorffest', lv:6, gift:'zelt', steps:[
+  {title:'Das große Dorffest', lv:4, gift:'zelt', steps:[
     {who:'Bürgermeisterin Lotte', text:'Wir feiern ein Dorffest! Dafür brauchen wir zuerst Käse und Brot für alle.', need:{kaese:2, brot:3}},
     {who:'Bürgermeisterin Lotte', text:'Jetzt noch Getränke und etwas Süßes aufs Brot.', need:{saft:3, marmelade:2}},
     {who:'Bürgermeisterin Lotte', text:'Es fehlt nur noch die Festtorte! Danach darf das Zelt auf deinem Hof bleiben.', need:{torte:2, kkuchen:1}}]},
@@ -276,7 +286,7 @@ const $ = id => document.getElementById(id), now = () => Date.now(), rnd = a => 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let S, nextId = 1;
 function fresh() {
-  const s = {v:1, farm:'', coins:60, stars:0, xp:0, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, land:0, ver:4, seen:VERSION};
+  const s = {v:1, farm:'', coins:60, stars:0, haus:1, bau:{g:{}}, inv:{}, things:[], box:{}, orders:[], story:0, step:0, done:0, sound:1, cnt:{}, tour:0, shop:{slots:[],cash:0,t:0,n:0}, ruf:0, land:0, ver:5, seen:VERSION};
   const add = (k,x,y,e) => s.things.push({k,x,y,c:0,...e});
   add('haus',1,1); for (let x=5;x<7;x++) for (let y=6;y<8;y++) add('feld',x,y);
   add('apfelbaum',11,1); add('tanne',12,3); add('tanne',0,11); add('apfelbaum',11,10); add('busch',12,8);
@@ -284,11 +294,16 @@ function fresh() {
 }
 // Alte Spielstände anpassen: Der frühere Stall wird zum Baumhaus (gleiche Größe, gleicher Platz)
 function migrate(s) {
+  const alt = s.ver;
   if (s.ver===3) { s.ver = 4; if (Array.isArray(s.orders)) s.orders.forEach(o => o && o.need && price(o)); }      // neue Preise auch für offene Aufträge
-  if (s.ver!==4) { if (s.farm && 'tour' in s) s.tour = -1; s.ver = 4; if (Array.isArray(s.orders)) s.orders.forEach(o => o && o.need && price(o)); }      // alte Höfe haben schon alles, der neue Aufbau-Guide passt dort nicht
+  if (!(s.ver>=4)) { if (s.farm && 'tour' in s) s.tour = -1; s.ver = 4; if (Array.isArray(s.orders)) s.orders.forEach(o => o && o.need && price(o)); }      // alte Höfe haben schon alles, der neue Aufbau-Guide passt dort nicht
   if (!('seen' in s)) s.seen = s.farm ? '' : VERSION;
   if (s.farm && !('tour' in s)) { s.tour = -1; }     // wer schon spielt, bekommt statt der Führung die Neuigkeiten
   s.things.forEach(t => { if (t.k==='stall') t.k = 'baumhaus'; });
+  if (!(alt>=5)) {          // Level abgeschafft: Der Hof bekommt die Hausstufe, auf der alles bisher Freigeschaltete frei bleibt
+    const x = s.xp||0, hat = (...l) => s.things.some(t => l.includes(t.k)); s.haus = x>=290 ? 4 : x>=80||hat('molkerei','kueche') ? 3 : x>=30||s.tour<0||hat('kuehe','hofladen') ? 2 : 1; s.bau = {g:{}}; s.ver = 5;
+  }
+  s.haus = Math.max(1, Math.min(HOUSE.length, s.haus|0)); if (!s.bau||!s.bau.g) s.bau = {g:{}};
   if (s.box && 'stall' in s.box) { s.box.baumhaus = (s.box.baumhaus||0) + s.box.stall; delete s.box.stall; }
   if (s.story===1 && Array.isArray(s.orders)) s.orders = s.orders.map(o => o && o.story && o.who!==STORIES[1].steps[0].who ? null : o);
 }
@@ -311,11 +326,11 @@ if (!readSlot(cur)) { const raw=getRaw(slotKey(cur)); if (raw&&raw.includes('"fa
 S = readSlot(cur) || fresh();
 try { navigator.storage?.persist?.().catch(()=>{}); } catch (e) {}
 
-const level = () => { let l = 1; while (l < LEVEL.length && S.xp >= LEVEL[l]) l++; return l; };
+const stage = () => S.haus;          // Hausstufe, 1 = Kate
 const has = need => Object.entries(need).every(([k,n]) => (S.inv[k]||0) >= n);
 const take = need => { for (const k in need) S.inv[k] -= need[k]; };
 const owns = k => S.things.some(t => t.k === k);
-const canMake = k => ITEMS[k].lv <= level() && (ITEMS[k].crop || owns(ITEMS[k].at) && Object.keys(ITEMS[k].in).every(canMake));
+const canMake = k => ITEMS[k].lv <= stage() && (ITEMS[k].crop || owns(ITEMS[k].at) && Object.keys(ITEMS[k].in).every(canMake));
 const clock = s => { s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const secs = s => { s = Math.max(1, Math.ceil(s)); return s < 60 ? s+' Sek.' : Math.floor(s/60)+' Min.'+(s%60 ? ' '+s%60+' Sek.' : ''); };
 
@@ -323,33 +338,25 @@ const secs = s => { s = Math.max(1, Math.ceil(s)); return s < 60 ? s+' Sek.' : M
 function newOrder(slot) {
   const st = STORIES[S.story];
   const busy = S.orders.some((o,i) => o && o.story && i !== slot);
-  if (st && !busy && level() >= st.lv && Object.keys(st.steps[S.step].need).every(canMake)) {
+  if (st && !busy && stage() >= st.lv && Object.keys(st.steps[S.step].need).every(canMake)) {
     const p = st.steps[S.step]; return price({story:1, who:p.who, text:p.text, need:{...p.need}});
   }
-  const list = Object.keys(ITEMS).filter(canMake), need = {}, kinds = Math.min(list.length, 1 + (Math.random()*Math.min(3, 1+level()/2)|0));
+  const list = Object.keys(ITEMS).filter(canMake), need = {}, kinds = Math.min(list.length, 1 + (Math.random()*Math.min(3, stage()*.75+.75)|0));
   while (Object.keys(need).length < kinds) { const k = list[Math.floor(Math.pow(Math.random(), .75)*list.length)]; const v = ITEMS[k].v; need[k] = 1 + (Math.random()*(v<8 ? 5 : v<20 ? 3 : 2)|0); }
   const others = S.orders.filter((o,i) => o && i !== slot).map(o => o.who), p = rnd(PEOPLE.filter(q => !others.includes(q[0])));
   return price({who:p[0], text:rnd(p[1]), need});
 }
-function price(o) { let v = 0, x = 0; for (const k in o.need) { v += ITEMS[k].v*o.need[k]; x += ITEMS[k].p*o.need[k]; } o.coins = Math.round(v*1.3)+4; o.xp = Math.round(x/4)+4; o.stars = o.story ? 2 : 1; return o; }
+function price(o) { let v = 0; for (const k in o.need) v += ITEMS[k].v*o.need[k]; o.coins = Math.round(v*1.3)+4; o.stars = o.story ? 2 : 1; return o; }
 function refill() {
   for (let i=0;i<3;i++) if (!S.orders[i]) S.orders[i] = newOrder(i);
   if (!S.orders.some(o => o.story)&&!S.orders[0].guide) { const o = newOrder(0); if (o.story) S.orders[0] = o; }
-}
-function gainXp(n) {
-  const a = level(); S.xp += n; const b = level();
-  if (b > a) {
-    S.coins += 20*b; S.stars += 1; sfx('level'); refill();
-    const neu = [...Object.entries(ITEMS).filter(([,i]) => i.lv===b).map(([k,i]) => `<div class="card">${ic(k,'')}${i.name}</div>`), ...Object.entries(THINGS).filter(([,t]) => t.lv===b).map(([k,t]) => `<div class="card"><canvas data-t="${k}"></canvas>${t.name}</div>`)].join('');
-    setTimeout(() => open('Level '+b+'!', `<p>Geschenk: ${20*b} Münzen und 1 Stern.</p>${neu ? '<p>Neu für deinen Hof:</p><div class="grid">'+neu+'</div>' : ''}<p></p><button class="btn" data-a="close">Weiter</button>`), 900);
-  }
 }
 function deliver(i) {
   const o = S.orders[i]; if (!o || !has(o.need)) return;
   take(o.need); S.coins += o.coins; S.stars += o.stars; S.done++; S.orders[i] = null; van.t = now(); sfx('deliver');
   let gift = null;
   if (o.story) { const st = STORIES[S.story]; if (++S.step >= st.steps.length) { gift = st.gift; S.story++; S.step = 0; S.box[gift] = (S.box[gift]||0)+1; } }
-  close(); gainXp(o.xp); refill(); hud(); save();
+  close(); refill(); hud(); save();
   if (gift) setTimeout(() => open('Ein Geschenk für dich!', `<div class="row" style="justify-content:center"><canvas data-t="${gift}" data-big="1"></canvas></div><p><b>${THINGS[gift].name}</b> gehört jetzt zu deinem Hof. Such einen schönen Platz dafür aus! Du brauchst ${THINGS[gift].w} × ${THINGS[gift].d} freie Felder.</p><div class="row"><button class="btn n" data-a="close">Später</button><button class="btn" data-a="place:${gift}">Jetzt aufstellen</button></div>`), 1000);
   else toast(`Geliefert! +${o.coins} Münzen, +${o.stars} ${o.stars>1 ? 'Sterne' : 'Stern'}`);
 }
@@ -402,11 +409,22 @@ function tree(g,fruit,leaf='#4f9a3a') { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,2
 function firtree(g) { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,23); line(g,[cx,cy],[cx,cy-14],8,'#7a4a2a'); [[0,24,30],[-16,20,28],[-32,15,28]].forEach(([dy,w,h]) => { const b=cy-10+dy; poly(g,[[cx-w,b],[cx+w,b],[cx,b-h]],'#2f7a48'); poly(g,[[cx-w,b],[cx-w*.1,b+4],[cx,b-h]],'#43945a'); el(g,cx,b,w,5,'#2f7a48'); }); }
 
 const DRAW = {
-  haus(g,c) { const W='#fdf3dc'; sockel(g,.35,.35,2.2,2,8); box(g,.35,.35,2.2,2,8,44,W); fachwerk(g,.35,.35,2.2,2,8,44,6,5); gable(g,.35,.35,2.2,2,52,62,COLORS[c],W,.17,1);
+  haus(g,c,n=S.haus) { DRAW['haus'+n](g,c); },
+  haus1(g,c) { const W='#e9d3a6', st='#d8b45f'; flat(g,.5,.55,1.9,1.75,'#b99a63'); box(g,.7,.7,1.5,1.3,0,27,W); const k=BEAM; for (const q of [.7,1.2,1.7,2.2]) line(g,P(q,2,0),P(q,2,27),3,k); for (const q of [.7,1.35,2]) line(g,P(2.2,q,0),P(2.2,q,27),3,shade(k,-.12)); line(g,P(.7,2,26),P(2.2,2,26),3,k); line(g,P(2.2,.7,26),P(2.2,2,26),3,shade(k,-.12));
+    gable(g,.7,.7,1.5,1.3,27,40,st,W,.2); for (let i=0;i<26;i++) { const x=.55+(i*.618%1)*1.75, t=(i*.37%1)*.75; line(g,P(x,2.2-t*.85,21+t*46),P(x,2.2-(t+.13)*.85,21+(t+.13)*46),1.6,i%2 ? '#b98f3c' : '#efd48c'); }
+    box(g,.85,1.08,.22,.22,48,24,'#9b9282'); L(g,1.3,1.62,2.01,0,23,COLORS[c]); L(g,1.34,1.58,2.02,1,21,shade(COLORS[c],-.18)); el(g,...P(1.55,2.02,10),1.6,1.6,'#ffd33c'); winL(g,.84,2.01,8,.24,0); winR(g,2.21,1.2,8,.26,0);
+    for (let i=0;i<3;i++) for (let j=0;j<3-i;j++) { const q=P(2.5,1.95-j*.17-i*.085,4+i*7); el(g,q[0],q[1],4.3,4.3,'#8a5a32'); el(g,q[0],q[1],2.8,2.8,'#d9a566'); } },
+  haus2(g,c) { const W='#fdf3dc'; sockel(g,.35,.35,2.2,2,8); box(g,.35,.35,2.2,2,8,44,W); fachwerk(g,.35,.35,2.2,2,8,44,6,5); gable(g,.35,.35,2.2,2,52,62,COLORS[c],W,.17,1);
     box(g,.8,.95,.26,.26,82,30,'#a9593f'); box(g,.77,.92,.32,.32,110,4,'#8f8573');
     L(g,1.24,1.68,2.35,6,40,BEAM); L(g,1.29,1.63,2.35,7,36,'#3f7a5a'); L(g,1.35,1.57,2.35,23,33,'#8fd0ee'); line(g,P(1.46,2.35,23),P(1.46,2.35,33),1.6,'#3f7a5a'); el(g,...P(1.58,2.35,18),1.8,1.8,'#ffd33c');
     winL(g,.68,2.35,22); winL(g,1.98,2.35,22); winR(g,2.55,.78,22); winR(g,2.55,1.62,22); winR(g,2.55,1.22,59,.26);
     box(g,1.16,2.36,.6,.26,0,4,'#c9c0ae'); const t=P(2.72,1.35,114); line(g,t,[t[0],t[1]-11],2,'#3d4650'); line(g,[t[0]-8,t[1]-9],[t[0]+8,t[1]-9],2,'#3d4650'); poly(g,[[t[0]-3,t[1]-11],[t[0]+6,t[1]-11],[t[0]+4,t[1]-17],[t[0]-1,t[1]-14],[t[0]-5,t[1]-17]],'#d9a62c'); },
+  haus3(g,c) { const W='#fdf3dc', C=COLORS[c]; sockel(g,.22,.35,2.45,2.1,9); box(g,.22,.35,2.45,2.1,9,32,'#f4e6c6'); box(g,.18,.31,2.53,2.18,41,4,BEAM); box(g,.22,.35,2.45,2.1,45,32,W); fachwerk(g,.22,.35,2.45,2.1,45,32,7,5); gable(g,.22,.35,2.45,2.1,77,62,C,W,.18,1);
+    box(g,.6,.95,.26,.26,112,34,'#a9593f'); box(g,.57,.92,.32,.32,144,4,'#8f8573');
+    L(g,1.22,1.72,2.45,6,40,BEAM); L(g,1.28,1.66,2.45,7,37,'#3f7a5a'); line(g,P(1.47,2.45,7),P(1.47,2.45,37),1.5,BEAM); el(g,...P(1.53,2.45,20),1.8,1.8,'#ffd33c'); box(g,1.1,2.46,.74,.28,0,5,'#c9c0ae');
+    for (const x of [.48,2.06]) winL(g,x,2.45,17); for (const x of [.48,1.3,2.06]) winL(g,x,2.45,52); for (const y of [.7,1.7]) { winR(g,2.67,y,17); winR(g,2.67,y,52); } winR(g,2.67,1.26,88,.28); gaube(g,.72,2.2,86,C,W); gaube(g,1.78,2.2,86,C,W); },
+  haus4(g,c) { gut(g,c); },
+  haus5(g,c) { gut(g,c,1); },
   brett(g) { const [cx,cy]=P(.5,.5); shadow(g,cx,cy,24); line(g,P(.2,.5),P(.2,.5,46),6,'#7a4a2a'); line(g,P(.85,.5),P(.85,.5,46),6,'#7a4a2a'); L(g,.08,.98,.52,14,46,'#a5683a'); L(g,.13,.93,.53,17,43,'#d9a566'); L(g,.2,.42,.54,24,39,'#fff'); L(g,.5,.68,.54,20,36,'#ffe98a'); L(g,.74,.9,.54,25,40,'#ffc4d6'); poly(g,[P(0,.6,46),P(1.06,.6,46),P(1.06,.4,56),P(0,.4,56)],'#d9483b'); },
   feld(g) { flat(g,.03,.03,.94,.94,'#6e4022'); flat(g,.07,.07,.86,.86,'#96603a'); for (let i=0;i<4;i++) flat(g,.1,.13+i*.21,.8,.09,'#7b4a29'); },
   huehner(g,c) { flat(g,.04,.04,1.92,1.92,'#e3c67e'); [[.5,1.5],[1.3,1.6],[1.6,.9],[1,1.1],[.7,1.1]].forEach(([x,y]) => el(g,...P(x,y),7,3,'#f1db9f')); rail(g,.06,.06,1.94,.06,'#c48b52'); rail(g,.06,.06,.06,1.94,'#c48b52');
@@ -441,6 +459,25 @@ const DRAW = {
     blob(g,x-44,y-44,13,'#57a541'); blob(g,x+47,y-42,12,'#57a541'); },
   zelt(g,c) { const k=COLORS[c], [x,y]=P(1.5,1.5); shadow(g,x,y+6,92); flat(g,.25,.25,2.5,2.5,'#d9b77a'); for (let i=0;i<5;i++) { L(g,.3+i*.48,.3+(i+1)*.48,2.7,0,34,i%2 ? '#fff' : k); R(g,2.7,.3+i*.48,.3+(i+1)*.48,0,34,i%2 ? '#e6e0d4' : shade(k,-.16)); } L(g,1.2,1.8,2.71,0,30,'#6b3c20'); const t=P(1.5,1.5,92); for (let i=0;i<5;i++) { poly(g,[P(.15+i*.54,2.85,32),P(.15+(i+1)*.54,2.85,32),t],i%2 ? '#fff' : k); poly(g,[P(2.85,.15+i*.54,32),P(2.85,.15+(i+1)*.54,32),t],i%2 ? '#e6e0d4' : shade(k,-.16)); } line(g,t,[t[0],t[1]-20],3,'#7a4a2a'); poly(g,[[t[0],t[1]-20],[t[0]+20,t[1]-14],[t[0],t[1]-8]],'#ffd33c'); },
 };
+function gaube(g,x,y,z,col,W) {          // kleines Dachfenster auf der vorderen Dachseite
+  poly(g,[P(x+.46,y,z),P(x+.46,y-.5,z+26),P(x+.46,y,z+22)],shade(W,-.16)); L(g,x,x+.46,y,z,z+21,W); L(g,x+.11,x+.35,y,z+3,z+18,'#8fd0ee'); line(g,P(x+.23,y,z+3),P(x+.23,y,z+18),1.5,'#fffaf0'); poly(g,[P(x-.07,y+.06,z+19),P(x+.53,y+.06,z+19),P(x+.53,y-.55,z+37),P(x-.07,y-.55,z+37)],shade(col,.06)); line(g,P(x-.07,y+.06,z+19),P(x+.53,y+.06,z+19),2.6,BEAM); }
+function gableY(g,x,y,w,d,z,r,col,wall,o=.14) {          // Satteldach mit First entlang y, der Giebel zeigt nach vorn links
+  const m=x+w/2, X=x+w, Y=y+d; poly(g,[P(x-o,y-o,z-6),P(x-o,Y+o,z-6),P(m,Y+o,z+r),P(m,y-o,z+r)],shade(col,-.05)); poly(g,[P(x,Y,z),P(X,Y,z),P(m,Y,z+r-5)],wall);
+  line(g,P(x+.03,Y,z+1),P(X-.03,Y,z+1),3.4,BEAM); line(g,P(x+w*.25,Y,z+r*.47),P(X-w*.25,Y,z+r*.47),3,BEAM); line(g,P(m,Y,z+r*.47),P(m,Y,z+r-7),3,BEAM); line(g,P(x+w*.25,Y,z+r*.45),P(x+w*.36,Y,z),2.8,BEAM); line(g,P(X-w*.25,Y,z+r*.45),P(X-w*.36,Y,z),2.8,BEAM);
+  const k=shade(col,-.15), q=t => [X+o+(m-X-o)*t, z-6+(r+6)*t]; poly(g,[P(X+o,y-o,z-6),P(X+o,Y+o,z-6),P(m,Y+o,z+r),P(m,y-o,z+r)],k);
+  for (let i=0;i<7;i++) { const [a,b]=q(i/7), [a2,b2]=q((i+1)/7); if (i) line(g,P(a,y-o,b),P(a,Y+o,b),1.5,shade(col,-.33)); for (let j=0;j<14;j++) { const v=y-o+(j+(i%2 ? .5 : 1))*(d+2*o)/14; if (v<Y+o-.02) line(g,P(a,v,b),P(a2,v,b2),1,shade(col,-.27)); } }
+  line(g,P(x-o,Y+o,z-6),P(m,Y+o,z+r),4,BEAM); line(g,P(X+o,Y+o,z-6),P(m,Y+o,z+r),4,BEAM); line(g,P(m,y-o,z+r),P(m,Y+o,z+r),4.5,shade(col,.18)); }
+function gut(g,c,voll) {          // Gutshaus (Stufe 4), mit Turm das Hofanwesen (Stufe 5)
+  const C=COLORS[c], W='#fdf3dc', S1='#d9cdb4', fl='#4b7f52';
+  const stein=(x,y,w,d,h) => { box(g,x,y,w,d,0,h,S1); for (let z=6;z<h;z+=8) { line(g,P(x,y+d,z),P(x+w,y+d,z),1,'#b8aa8c'); line(g,P(x+w,y,z),P(x+w,y+d,z),1,'#9f9276'); const n=Math.round(w*5), m=Math.round(d*5), e=(z/8|0)%2*.1; for (let i=1;i<n;i++) line(g,P(x+i*w/n-e,y+d,z),P(x+i*w/n-e,y+d,Math.min(h,z+8)),1,'#b8aa8c'); for (let i=1;i<m;i++) line(g,P(x+w,y+i*d/m-e,z),P(x+w,y+i*d/m-e,Math.min(h,z+8)),1,'#9f9276'); } };
+  stein(.15,.3,1.6,1.6,40); box(g,.15,.3,1.6,1.6,40,34,W); fachwerk(g,.15,.3,1.6,1.6,40,34,5,4); gable(g,.15,.3,1.6,1.6,74,58,C,W,.15); box(g,.5,.85,.26,.26,110,36,'#a9593f'); box(g,.47,.82,.32,.32,146,4,'#8f8573');
+  winL(g,.34,1.9,14); winL(g,.34,1.9,48); if (!voll) { winL(g,1.06,1.9,48); winL(g,1.06,1.9,14); } gaube(g,.45,1.68,82,C,W);
+  if (voll) { stein(1,1.9,.66,.6,56); box(g,1,1.9,.66,.6,56,62,W); fachwerk(g,1,1.9,.66,.6,56,62,2,2); winL(g,1.19,2.5,20,.26,0); winL(g,1.19,2.5,66,.26,fl); winL(g,1.19,2.5,94,.26,0); box(g,.95,1.85,.76,.7,118,5,BEAM); const t=P(1.33,2.2,176); poly(g,[P(.9,2.6,120),P(1.76,2.6,120),t],shade('#4f8f83',.08)); poly(g,[P(1.76,2.6,120),P(1.76,1.8,120),t],shade('#4f8f83',-.14)); line(g,t,[t[0],t[1]-20],2.4,'#3d4650'); poly(g,[[t[0],t[1]-20],[t[0]+19,t[1]-15],[t[0],t[1]-9]],C); }
+  stein(1.68,.3,1.1,2.25,40); box(g,1.68,.3,1.1,2.25,40,34,W); fachwerk(g,1.68,.3,1.1,2.25,40,34,4,6); gableY(g,1.68,.3,1.1,2.25,74,60,C,W);
+  L(g,2.0,2.46,2.55,0,33,'#b8aa8c'); L(g,2.05,2.41,2.55,0,30,BEAM); L(g,2.08,2.38,2.55,1,28,'#8a4b2c'); line(g,P(2.23,2.55,1),P(2.23,2.55,28),1.5,BEAM); el(g,...P(2.28,2.55,14),1.7,1.7,'#ffd33c'); box(g,1.94,2.56,.6,.24,0,4,'#c9c0ae');
+  winL(g,2.09,2.55,48); for (const y of [.55,1.2,1.85]) { winR(g,2.78,y,13); winR(g,2.78,y,48); }
+  if (voll) { winL(g,.34,1.9,14); for (const [x,y] of [[.3,2.3],[.62,2.3],[.3,2.62],[.62,2.62],[2.92,.6],[2.92,1.5],[2.92,2.3]]) { const q=P(x,y); blob(g,q[0],q[1]-4,6.5,'#4f9a3a'); el(g,q[0]-2,q[1]-7,1.9,1.8,'#ff7d8c'); el(g,q[0]+3,q[1]-4,1.9,1.8,'#fff'); } }
+}
 function laden(g,c,W,sym) { const Y=1.68, X=1.78;          // gemeinsames Fachwerkhaus für die Betriebe
   sockel(g,.18,.28,1.6,1.4,7); box(g,.18,.28,1.6,1.4,7,36,W); fachwerk(g,.18,.28,1.6,1.4,7,36,5,4); gable(g,.18,.28,1.6,1.4,43,48,COLORS[c],W,.15,1);
   L(g,.34,.68,Y,6,32,BEAM); L(g,.38,.64,Y,7,29,'#9a6238'); line(g,P(.51,Y,7),P(.51,Y,29),1.4,BEAM); winL(g,.98,Y,14,.44);
@@ -476,7 +513,7 @@ function sprite(key, fn, w=1, d=1, h=130, pad=14) {
   return s;
 }
 const blit = (g,s,x,y,flip) => { if (flip) { g.save(); g.translate(x,y); g.scale(-1,1); g.drawImage(s.cv,-s.ox,-s.oy,s.w,s.h); g.restore(); } else g.drawImage(s.cv,x-s.ox,y-s.oy,s.w,s.h); };
-const thingSprite = (k,c=0) => { const T=THINGS[k]; return sprite(k+(T.col ? c : ''), g => k==='zaun'||k==='wzaun' ? fence(g,k,0) : DRAW[k](g,c), T.w, T.d, T.h+24, 20); };
+const thingSprite = (k,c=0,n=S.haus) => { const T=THINGS[k]; return sprite(k+(k==='haus' ? n+'-' : '')+(T.col ? c : ''), g => k==='zaun'||k==='wzaun' ? fence(g,k,0) : DRAW[k](g,c,n), T.w, T.d, k==='haus' ? 240 : T.h+24, 20); };
 const small = (key,fn) => sprite(key,fn,.6,.6,80,20);
 
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -507,9 +544,10 @@ function rebuild() {
   a.slice().sort((p,q) => p.x+p.y-q.x-q.y).forEach(function visit(t) { if (seen.has(t)) return; seen.add(t); for (const o of a) if (!seen.has(o) && behind(o,t)) visit(o); out.push(t); });
   order = out;
 }
+const topOf = t => t.k==='haus' ? HOUSE[S.haus-(S.bau.e ? 0 : 1)].h : THINGS[t.k].h;
 const at = (x,y) => occ.get(x*100+y);
 const free = (k,x,y,self) => { const T=THINGS[k]; if (x<0||y<0||x+T.w>NX||y+T.d>NY) return false; for (let i=0;i<T.w;i++) for (let j=0;j<T.d;j++) { const o=at(x+i,y+j); if (o && o!==self) return false; } return true; };
-function pick(wx,wy) { for (let i=order.length-1;i>=0;i--) { const t=order[i]; for (let z=0;z<=THINGS[t.k].h*.85;z+=7) { const [x,y]=toCell(wx,wy+z); if (x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.d) return t; } } return null; }
+function pick(wx,wy) { for (let i=order.length-1;i>=0;i--) { const t=order[i]; for (let z=0;z<=topOf(t)*.85;z+=7) { const [x,y]=toCell(wx,wy+z); if (x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.d) return t; } } return null; }
 
 /* ----- Gelände erweitern ----- */
 const signY = () => Math.min(9, NY/2);
@@ -556,10 +594,22 @@ const fodder = t => Object.entries(ITEMS[t.k==='huehner' ? 'ei' : 'milch'].in)[0
 function bed(t) { const seen=new Set([t]), todo=[t]; while (todo.length) { const f=todo.pop(); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const o=at(f.x+a,f.y+b); if (o&&o.k==='feld'&&!seen.has(o)) { seen.add(o); todo.push(o); } } } return [...seen]; }
 let bedT=0, bedL=[];
 function beds(T) { const done=new Set(), out=[]; for (const t of order) { if (t.k!=='feld'||done.has(t)) continue; const all=bed(t), by={}; all.forEach(f => { done.add(f); if (f.crop&&T-f.t<ITEMS[f.crop].t*1000) (by[f.crop]=by[f.crop]||[]).push(f); }); for (const k in by) { const l=by[k], n=l.length, rest=Math.max(...l.map(f => ITEMS[k].t-(T-f.t)/1000)); out.push([l.reduce((a,f) => a+f.x,0)/n+.5, l.reduce((a,f) => a+f.y,0)/n+.5, rest, 1-rest/ITEMS[k].t]); } } return out; }
+function drawSite(t,T,x,y,c) {          // Baustelle: altes Haus verschwindet, das neue wächst hinter dem Gerüst von unten nach oben
+  const g=ctx, f=Math.max(0,Math.min(1,(T-S.bau.s)/(S.bau.e-S.bau.s))), n=S.haus+1, a=thingSprite('haus',c), b=thingSprite('haus',c,n), hoch=HOUSE[n-1].h+28, up=Math.min(1,f/.12);
+  flat(g,t.x+.05,t.y+.05,2.9,2.9,'#b99a63');
+  if (f<.22) { g.globalAlpha=f<.12 ? 1 : 1-(f-.12)*10; blit(g,a,x,y); }
+  if (f>.12) { const p=Math.min(1,(f-.12)/.8), unten=b.oy+124, cut=Math.max(0,unten-(hoch+104)*p); g.globalAlpha=.2; blit(g,b,x,y); g.globalAlpha=1; g.drawImage(b.cv,0,cut*SS,b.cv.width,b.cv.height-cut*SS,x-b.ox,y-b.oy+cut,b.w,b.h-cut); }
+  g.globalAlpha=1; const H1=hoch*.72*up, k='#c48b52', d=shade(k,-.2), X=t.x+2.92, Y=t.y+2.92, pl=Math.max(1,Math.round(H1/30));
+  for (let i=0;i<=4;i++) { line(g,P(t.x+.06+i*.715,Y),P(t.x+.06+i*.715,Y,H1+8),3,k); line(g,P(X,t.y+.06+i*.715),P(X,t.y+.06+i*.715,H1+8),3,d); }
+  for (let i=1;i<=pl;i++) { const z=H1*i/pl; line(g,P(t.x+.06,Y,z),P(X,Y,z),4,'#d9a566'); line(g,P(X,t.y+.06,z),P(X,Y,z),4,'#b98a5a'); } line(g,P(t.x+.1,Y),P(t.x+.75,Y,H1/pl),2.6,d); line(g,P(X,t.y+.8),P(X,t.y+1.5,H1/pl),2.6,d);
+  for (let i=0;i<3;i++) { const w=still ? 0 : (T/230+i*2|0)%2, z=i<2 ? 0 : H1/pl, q=i===1 ? P(X+.12,t.y+1.9,z) : P(t.x+.7+i*.7,Y+.05,z), v=small('folk'+(i+1)+w,G=>villager(G,i+1,w)); blit(g,v,q[0],q[1]-w*1.5); g.save(); g.translate(q[0]+7,q[1]-13); g.rotate(w ? .5 : -.7); line(g,[0,0],[0,-10],2.2,'#8a5230'); g.fillStyle='#5f6b75'; g.fillRect(-4,-13,8,5); g.restore(); }
+  if (!still) for (let i=0;i<4;i++) { const e=(T/1900+i/4)%1, q=P(t.x+.4+i*.75,Y); el(g,q[0]+Math.sin(i*9)*8,q[1]-e*16,3+e*8,2+e*5,`rgba(222,200,160,${.55*(1-e)})`); }
+}
 function drawThing(t,T) {
   const g=ctx, [x,y]=P(t.x,t.y), c=t.c||0;
   if (t.k==='zaun'||t.k==='wzaun') { const q=(a,b) => { const o=at(t.x+a,t.y+b); return o&&o.k===t.k; }, m=(q(-1,0)?1:0)|(q(0,-1)?2:0)|(q(1,0)?4:0)|(q(0,1)?8:0); blit(g,sprite(t.k+'#'+m,G=>fence(G,t.k,m),1,1,42,20),x,y); return; }
   if (t.k==='teich') { blit(g,thingSprite('teich'),x,y); const [a,b]=P(t.x+1.5,t.y+1); [['#fff',0],['#ffd94d',2.1],['#c98a4b',4.2]].forEach(([k,o]) => { const w=T/4200+o; blit(g,small('duck'+k,G=>duck(G,k)),a-6+Math.cos(w)*44,b+Math.sin(w)*17,Math.sin(w)>0); }); return; }
+  if (t.k==='haus'&&S.bau.e) return drawSite(t,T,x,y,c);
   blit(g,thingSprite(t.k,c),x,y);
   if (t.k==='feld'&&t.crop) { const f=(T-t.t)/1000/ITEMS[t.crop].t, s=f>=1?2:f>.4?1:0; blit(g,sprite(t.crop+s,G=>crop(G,t.crop,s),1,1,50,14),x,y); }
   if (t.k==='huehner') { [['#fff8ea',0],['#d98c45',2],['#fff8ea',4.3],['#8f5a34',5.4]].forEach(([k,o],i) => { const w=T/2600+o, px=t.x+1.15+Math.sin(w*.7+i)*.5, py=t.y+1.42+Math.cos(w*.5+i*2)*.28, p=P(px,py); blit(g,small('hen'+k,G=>chicken(G,k)),p[0],p[1]-Math.abs(Math.sin(w*5))*1.6,Math.cos(w*.7+i)<0); }); blit(g,sprite('huehnerF',DRAW.huehnerF,2,2,40,20),x,y); }
@@ -568,10 +618,10 @@ function drawThing(t,T) {
     const left=SHOP.every-(T-S.shop.t)/1000, seit=(T-(S.shop.last||0))/1000; let d=null, who=S.shop.n%5; if (shelfCount()&&left<7&&left>=0) d=left/7; else if (S.shop.n&&seit<6) { d=seit/6; who=(S.shop.n+4)%5; }
     if (d!==null) { const q=P(t.x+1.1+d*.3,t.y+2.35+d*2.6), f=(T/200|0)%2; g.globalAlpha=Math.min(1,(1-d)*4); blit(g,small('folk'+who+f,G=>villager(G,who,f)),q[0],q[1]-(f?1.5:0)); g.globalAlpha=1; } }
   if (t.k==='muehle') { const [a,b]=P(t.x+1,t.y+1); g.save(); g.translate(a,b-70); g.rotate(T/1800); for (let i=0;i<4;i++) { g.rotate(Math.PI/2); line(g,[0,0],[0,-44],3,'#7a4a2a'); g.fillStyle='#fffaf0'; g.fillRect(1,-43,11,32); g.strokeStyle='#c9b797'; g.lineWidth=1; g.strokeRect(1,-43,11,32); } g.restore(); el(g,a,b-70,4,4,'#5a3219'); }
-  if ((t.k==='haus'||t.k==='baeckerei'&&busy(t,T))) { const [a,b]=t.k==='haus' ? P(t.x+.93,t.y+1.08,116) : P(t.x+.63,t.y+.75,97); for (let i=0;i<3;i++) { const f=(T/2600+i/3)%1; el(g,a+Math.sin(f*5+i)*5,b-f*34,4+f*7,4+f*6,`rgba(255,255,255,${.65*(1-f)})`); } }
+  if ((t.k==='haus'||t.k==='baeckerei'&&busy(t,T))) { const [a,b]=t.k==='haus' ? (r => P(t.x+r[0],t.y+r[1],r[2]))(HOUSE[S.haus-1].rauch) : P(t.x+.63,t.y+.75,97); for (let i=0;i<3;i++) { const f=(T/2600+i/3)%1; el(g,a+Math.sin(f*5+i)*5,b-f*34,4+f*7,4+f*6,`rgba(255,255,255,${.65*(1-f)})`); } }
 }
 const busy = (t,T) => t.q&&t.q.some(j => T>=j.s&&T<j.e);
-function readyKey(t,T) { if (t.k==='brett') return S.orders.some(o => o&&has(o.need)) ? 'check' : null; if (t.k==='hofladen') return S.shop.cash>=20||S.shop.cash&&!shelfCount() ? 'coin' : shelfCount() ? null : 'korb'; if (t.q&&t.q.length&&T>=t.q[0].e) return t.q[0].k; return null; }
+function readyKey(t,T) { if (t.k==='haus') return S.tour<0&&!S.bau.e&&houseReady(1) ? 'hammer' : null; if (t.k==='brett') return S.orders.some(o => o&&has(o.need)) ? 'check' : null; if (t.k==='hofladen') return S.shop.cash>=20||S.shop.cash&&!shelfCount() ? 'coin' : shelfCount() ? null : 'korb'; if (t.q&&t.q.length&&T>=t.q[0].e) return t.q[0].k; return null; }
 
 let slow=0, maxDpr=2, last=0, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(ts) {
@@ -590,7 +640,7 @@ function frame(ts) {
   // Lieferwagen
   { const a=(T-van.t)/1000; let x=5; if (a<2.2) x=5+a*a*4; else if (a<4.4) x=5-Math.pow(4.4-a,2)*4; blit(g,sprite('van',vanD,2,1,60,20),...P(x,NY+.7)); }
   // Blasen
-  if (!mode) for (const t of order) if (THINGS[t.k].h>4&&seen(t)) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h+18); if (k) bubble(x,y,k,AT); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
+  if (!mode) for (const t of order) if (THINGS[t.k].h>4&&seen(t)) { const k=readyKey(t,T), [x,y]=P(t.x+t.w/2,t.y+t.d/2,topOf(t)+18); if (k) bubble(x,y,k,AT); else if (t.k==='haus'&&S.bau.e) pill(x,y-26,clock((S.bau.e-T)/1000),(T-S.bau.s)/(S.bau.e-S.bau.s)); else if (t.q&&t.q.length) pill(x,y+4,clock((t.q[0].e-T)/1000),(T-t.q[0].s)/(t.q[0].e-t.q[0].s)); else if (isAnimal(t)) wish(x,y,...fodder(t),AT); }
   if (!mode) if (T-bedT>300||T<bedT) { bedT=T; bedL=beds(T); } if (!mode) for (const [a,b,rest,f] of bedL) pill(...P(a,b,30),clock(rest),f);
   if (seedAt) bed(seedAt).forEach(f => { if (!f.crop) flat(g,f.x+.04,f.y+.04,.92,.92,'rgba(255,240,120,.45)'); });
   { const q=tourTarget(); if (q&&$('veil').hidden&&!seedAt) { const [x,y]=P(q[0],q[1],q[2]), b=Math.abs(Math.sin(AT/280))*12; poly(g,[[x-10,y-52-b],[x+10,y-52-b],[x+10,y-32-b],[x+22,y-32-b],[x,y-8-b],[x-22,y-32-b],[x-10,y-32-b]],'#fff'); poly(g,[[x-7,y-49-b],[x+7,y-49-b],[x+7,y-29-b],[x+14,y-29-b],[x,y-13-b],[x-14,y-29-b],[x-7,y-29-b]],'#d8413f'); } }
@@ -604,7 +654,7 @@ function frame(ts) {
 let mode = null;   // null | {m:'place',k} | {m:'edit',sel}
 const cnt = k => S.cnt[k]=(S.cnt[k]||0)+1;
 const isRipe = t => t.k==='feld'&&t.crop&&now()-t.t>=ITEMS[t.crop].t*1000;
-function harvest(t) { S.inv[t.crop]=(S.inv[t.crop]||0)+2; pop(t.x+.5,t.y+.5,t.crop,2); S.xp<3&&0; toast(`${ITEMS[t.crop].name}: jetzt ${S.inv[t.crop]} im Vorrat`); t.crop=null; cnt('harvest'); sfx('pick'); later(); }
+function harvest(t) { S.inv[t.crop]=(S.inv[t.crop]||0)+2; pop(t.x+.5,t.y+.5,t.crop,2); toast(`${ITEMS[t.crop].name}: jetzt ${S.inv[t.crop]} im Vorrat`); t.crop=null; cnt('harvest'); sfx('pick'); later(); }
 function plant(t,k) { t.crop=k; t.t=now()-(S.tour>=0 ? Math.max(0,ITEMS[k].t-10)*1000 : 0); cnt('plant'); sfx('plant'); later(); }
 let lt; const later = () => { hud(); clearTimeout(lt); lt=setTimeout(save,300); };
 function startJob(t,k) { const I=ITEMS[k]; t.q=t.q||[]; if (!has(I.in)||t.q.length>=(I.n?1:3)) return false; take(I.in); const s=Math.max(now(), t.q.length ? t.q[t.q.length-1].e : 0); t.q.push({k,s,e:s+(S.tour>=0 ? Math.min(I.t,10) : I.t)*1000}); cnt(k); sfx('plant'); later(); return true; }
@@ -613,7 +663,7 @@ function tap(t) {
   if (!t) return;
   if (t.k==='feld') { if (isRipe(t)) return harvest(t); if (!t.crop) return openSeed(t); return toast(`${ITEMS[t.crop].name}: noch ${secs(ITEMS[t.crop].t-(now()-t.t)/1000)}`); }
   if (t.k==='brett') return openOrders();
-  if (t.k==='haus') return openFarm();
+  if (t.k==='haus') return S.tour>=0 ? openFarm() : openHouse();
   if (t.k==='huehner'||t.k==='kuehe') {
     if (collect(t)) return; const k=t.k==='huehner'?'ei':'milch', I=ITEMS[k], [f,n]=Object.entries(I.in)[0], wer=t.k==='huehner'?'Hühner':'Kühe';
     if (t.q&&t.q.length) return toast(`${I.name} in ${secs((t.q[0].e-now())/1000)}`);
@@ -685,21 +735,42 @@ let sheetFn=null, tt;
 function toast(s) { const e=$('toast'); e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(() => e.classList.remove('on'),2200); }
 function open(title,html,fn) { $('ttl').textContent=title; $('body').innerHTML=html; $('veil').hidden=false; $('toast').classList.remove('on'); closeSeed(); tourShow(); $('body').scrollTop=0; sheetFn=fn||null; $('x').hidden=!S.farm; thumbs(); }
 function close() { $('veil').hidden=true; sheetFn=null; tourShow(); }
-function thumbs() { $('body').querySelectorAll('canvas[data-t]').forEach(c => { const s=thingSprite(c.dataset.t), big=c.dataset.big; c.width=222*(big?2:1); c.height=192*(big?2:1); if (big) c.style.cssText='position:static;width:200px;height:173px'; const g=c.getContext('2d'), T=THINGS[c.dataset.t], bw=(T.w+T.d)*TW+10, bh=(T.w+T.d)*TH+T.h+14, k=Math.min(c.width/bw,c.height/bh,2.6); g.setTransform(k,0,0,k,c.width/2-(T.w-T.d)*TW/2*k,c.height/2-((T.w+T.d)*TH-T.h)/2*k); g.drawImage(s.cv,-s.ox,-s.oy,s.w,s.h); if (DRAW[c.dataset.t+'F']) DRAW[c.dataset.t+'F'](g); }); }
+function thumbs() { $('body').querySelectorAll('canvas[data-t]').forEach(c => { const s=thingSprite(c.dataset.t,c.dataset.t==='haus' ? (S.things.find(t => t.k==='haus')||{}).c||0 : 0,+c.dataset.n||S.haus), big=c.dataset.big; c.width=222*(big?2:1); c.height=192*(big?2:1); if (big) c.style.cssText='position:static;width:200px;height:173px'; if (c.dataset.t==='haus') { c.width=400; c.height=420; } const g=c.getContext('2d'), T0=THINGS[c.dataset.t], T=c.dataset.t==='haus' ? {...T0,h:150} : T0, bw=(T.w+T.d)*TW+10, bh=(T.w+T.d)*TH+T.h+14, k=Math.min(c.width/bw,c.height/bh,2.6); g.setTransform(k,0,0,k,c.width/2-(T.w-T.d)*TW/2*k,c.height/2-((T.w+T.d)*TH-T.h)/2*k); g.drawImage(s.cv,-s.ox,-s.oy,s.w,s.h); if (DRAW[c.dataset.t+'F']) DRAW[c.dataset.t+'F'](g); }); }
 function hud() {
-  const l=level(), a=LEVEL[l-1], b=LEVEL[l]||S.xp; $('fname').textContent=S.farm||'Kleiner Bauernhof'; $('lv').textContent='Level '+l; $('bar').firstElementChild.style.width=(b>a ? Math.min(100,(S.xp-a)/(b-a)*100) : 100)+'%';
+  $('fname').textContent=S.farm||'Kleiner Bauernhof'; $('lv').textContent=HOUSE[stage()-1].name; $('bar').firstElementChild.style.width=houseShare()*100+'%';
   $('co').textContent=S.coins; $('st').textContent=S.stars; $('rufc').hidden=!owns('hofladen'); $('rf').textContent=Math.floor(S.ruf); const n=S.orders.filter(o => o&&has(o.need)).length; $('dot').hidden=!n; $('dot').textContent=n;
   tourCheck();
 }
 const have = k => S.inv[k]||0;
 const wanted = k => S.tour>=0&&S.tour<tourAt('deliver') ? 0 : S.orders.reduce((a,o) => a+(o&&o.need[k]||0), 0);                      // so viel brauchen die offenen Aufträge
-const stockHtml = k => { const w=wanted(k); return `<span class="stk">Vorrat <b>${have(k)}</b></span>${w ? `<span class="stk ${have(k)<w?'miss':'enough'}">gesucht <b>${w}</b></span>` : ''}`; };
+const stockHtml = k => { const w=wanted(k); return `<span class="stk">Vorrat <b>${have(k)}</b></span>${w ? `<span class="stk ${have(k)<w?'miss':'enough'}">gesucht <b>${w}</b></span>` : ''}${houseNeed(k) ? `<span class="stk">fürs Haus <b>${houseNeed(k)}</b></span>` : ''}`; };
 const needHtml = need => Object.entries(need).map(([k,n]) => { const q=S.inv[k]||0; return `<span class="${q>=n?'ok':''}">${ic(k)}<span>${n} ${ITEMS[k].name}<small>du hast ${q}</small></span></span>`; }).join('');
+/* Haupthaus ausbauen: erst Waren zur Baustelle bringen, dann Münzen zahlen und bauen. S.bau = {g: gebrachte Waren, s/e: Beginn und Ende der Bauzeit} */
+const nextHouse = () => HOUSE[S.haus];
+const houseNeed = k => { const n=nextHouse(); return !n||S.tour>=0||S.bau.e ? 0 : Math.max(0,(n.need[k]||0)-(S.bau.g[k]||0)); };
+const houseReady = mit => { const n=nextHouse(); return !!n&&S.coins>=n.coins&&Object.keys(n.need).every(k => houseNeed(k)<=(mit ? have(k) : 0)); };      // mit=1: auch das zählen, was noch im Vorrat liegt
+function houseShare() { const n=nextHouse(); if (!n) return 1; if (S.bau.e) return Math.min(1,(now()-S.bau.s)/(S.bau.e-S.bau.s)); let a=0, b=0; for (const k in n.need) { a+=Math.min(n.need[k],S.bau.g[k]||0)*ITEMS[k].v; b+=n.need[k]*ITEMS[k].v; } return (a+Math.min(n.coins,S.coins))/(b+n.coins); }
+const newAt = n => [...Object.entries(ITEMS).filter(([,i]) => i.lv===n).map(([k,i]) => `<div class="card">${ic(k,'')}<b>${i.name}</b></div>`), ...Object.entries(THINGS).filter(([,t]) => t.lv===n).map(([k,t]) => `<div class="card"><canvas data-t="${k}"></canvas><b>${t.name}</b></div>`)].join('');
+function openHouse(keep) {
+  const y=keep ? $('body').scrollTop : 0, n=nextHouse(), pic=(i,t) => `<figure><canvas data-t="haus" data-n="${i}"></canvas><figcaption>${t}</figcaption></figure>`;
+  if (!n) open('Dein Haus', `<div class="homes">${pic(S.haus,'<b>'+HOUSE[S.haus-1].name+'</b>')}</div><p>Dein Haus hat die höchste Stufe erreicht. Was für ein prächtiger Hof!</p><button class="btn" data-a="close">Schließen</button>`);
+  else if (S.bau.e) open('Dein Haus', `<div class="homes">${pic(S.haus+1,'<b>'+n.name+'</b>')}</div><p>Die Handwerker bauen gerade. Fertig in <b id="bauT">${secs((S.bau.e-now())/1000)}</b>. Du kannst solange weiterspielen oder das Spiel schließen.</p><button class="btn" data-a="close">Weiter</button>`);
+  else {
+    const fehlt=Object.keys(n.need).some(k => houseNeed(k)>0), arm=n.coins-S.coins;
+    const rows=Object.entries(n.need).map(([k,m]) => { const r=houseNeed(k), d=m-r; return `<div class="ord"><div class="row"><h3>${ic(k)} ${ITEMS[k].name}</h3>${r ? `<button class="btn" data-a="bring:${k}" ${have(k)?'':'disabled'}>${have(k) ? Math.min(r,have(k))+' bringen' : 'Bringen'}</button>` : `<small>${ic('check')}<b>fertig</b></small>`}</div><div class="lvbar"><i style="width:${d/m*100}%"></i></div><div class="both"><span class="stk">Gebracht <b>${d} von ${m}</b></span>${r ? `<span class="stk">Vorrat <b>${have(k)}</b></span>${wanted(k) ? `<span class="stk miss">für Aufträge <b>${wanted(k)}</b></span>` : ''}` : ''}</div></div>`; }).join('');
+    open('Dein Haus', `<div class="homes">${pic(S.haus,'Jetzt: <b>'+HOUSE[S.haus-1].name+'</b>')}${pic(S.haus+1,'Dann: <b>'+n.name+'</b>')}</div>${newAt(S.haus+1) ? `<p>Das bringt dir der Ausbau:</p><div class="grid">${newAt(S.haus+1)}</div>` : '<p>Der letzte große Ausbau: das schönste Haus weit und breit, mit eigenem Turm.</p>'}<p>Die Handwerker brauchen diese Waren. Du kannst sie nach und nach bringen.</p>${rows}
+    <div class="ord"><div class="row"><h3>${ic('coin')} ${n.coins} Münzen</h3><small>${ic('clock')}${n.min} ${n.min===1?'Minute':'Minuten'} Bauzeit</small></div><p>${fehlt ? 'Erst müssen alle Waren auf der Baustelle sein.' : arm>0 ? `Dir fehlen noch <b>${arm} Münzen</b>.` : 'Alles ist da. Die Handwerker können loslegen!'}</p><button class="btn" data-a="bauen" ${houseReady()?'':'disabled'}>Ausbau beginnen</button></div>`, () => openHouse(true));
+  }
+  if (keep) $('body').scrollTop=y; }
+function bringHouse(k) { const n=Math.min(houseNeed(k),have(k)); if (n<=0) return; S.inv[k]-=n; S.bau.g[k]=(S.bau.g[k]||0)+n; cnt('bring'); sfx('place'); later(); openHouse(true); }
+function startHouse() { const n=nextHouse(); if (!n||S.bau.e||!houseReady()) return; S.coins-=n.coins; S.bau.s=now(); S.bau.e=now()+n.min*60000; close(); const h=S.things.find(t => t.k==='haus'), q=P(h.x+1.5,h.y+1.5,40); cam.x=q[0]; cam.y=q[1]; clampCam(); sfx('deliver'); hud(); save(); toast('Die Handwerker fangen an!'); }
+let hausMsg=false;
+function houseTick() { if (S.bau.e&&S.bau.s>now()) { const d=S.bau.s-now(); S.bau.s-=d; S.bau.e-=d; } if (S.bau.e&&now()>=S.bau.e) { S.haus=Math.min(HOUSE.length,S.haus+1); S.bau={g:{}}; S.stars+=3; hausMsg=true; refill(); hud(); save(); if ($('ttl').textContent==='Dein Haus'&&!$('veil').hidden) close(); } const e=$('bauT'); if (e&&S.bau.e) e.textContent=secs((S.bau.e-now())/1000); }
 /* Einstiegsguide: Oma Erna führt Schritt für Schritt durch das Spiel. S.tour = aktueller Schritt, -1 = fertig */
-const nearest = f => { const t=S.things.find(f); return t&&[t.x+t.w/2,t.y+t.d/2,THINGS[t.k].h*.7+8]; };
+const nearest = f => { const t=S.things.find(f); return t&&[t.x+t.w/2,t.y+t.d/2,topOf(t)*.7+8]; };
 const lack = n => (S.inv.weizen||0)<n ? ` Dir fehlt noch Weizen. Säe und ernte zuerst noch einmal.` : '';
 const TOUR = [
-  {id:'hi', text:() => `Willkommen auf ${esc(S.farm)}! Ich bin Oma Erna. Hier stehen erst das Haus und vier Felder. Den Rest bauen wir zusammen auf.`, btn:'Los gehts'},
+  {id:'hi', text:() => `Willkommen auf ${esc(S.farm)}! Ich bin Oma Erna. Hier stehen erst eine kleine Kate und vier Felder. Den Rest bauen wir zusammen auf.`, btn:'Los gehts'},
   {id:'sow', text:() => 'Zuerst säen wir. Tippe auf ein leeres Feld und dann auf den Weizen. Felder, die sich berühren, sind ein Beet und werden zusammen gesät.', at:() => nearest(t => t.k==='feld'&&!t.crop), ok:() => S.cnt.plant},
   {id:'harvest', text:() => S.things.some(isRipe) ? 'Der Weizen ist reif! Wische mit dem Finger über die Felder, um ihn zu ernten.' : 'Der Weizen wächst. Die Uhr zeigt, wie lange es noch dauert.', at:() => nearest(isRipe), ok:() => S.cnt.harvest&&!S.things.some(isRipe)},
   {id:'hen', text:() => 'Sehr gut! Jetzt bekommst du einen Hühnerhof von mir geschenkt. Such einen schönen Platz dafür aus.', btn:'Hühnerhof bauen', go:'huehner', ok:() => owns('huehner')},
@@ -711,7 +782,7 @@ const TOUR = [
   {id:'deliver', text:() => 'Das Brot würde ich dir gern abkaufen! Öffne unten die Aufträge und tippe auf Liefern.', ok:() => S.done>0},
   {id:'shop', text:() => 'Du hast Münzen verdient! Tippe auf Kaufen, such dir etwas Schönes aus und stell es auf deinen Hof.', ok:() => S.cnt.deko},
   {id:'move', text:() => 'Mit Umbauen kannst du alles verschieben und die Dächer umfärben. Das probierst du aus, wann du magst.', btn:'Verstanden'},
-  {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen für den Anfang. Die Anleitung findest du immer im Menü oben links.', btn:'Danke, Oma Erna!'},
+  {id:'end', text:() => 'Das wars schon! Hier sind 30 Münzen. Tippe deine Kate an: Du kannst sie zu einem großen Haus ausbauen und bekommst dabei Neues für den Hof. Die Anleitung findest du immer im Menü oben links.', btn:'Danke, Oma Erna!'},
 ];
 const tourAt = id => TOUR.findIndex(q => q.id===id);
 function addBoard() {          // Auftragstafel auf einen freien Platz in der Nähe des Hauses stellen
@@ -731,14 +802,14 @@ function tourShow() {
 function tourLook() { const q=tourTarget(); if (q) { const [x,y]=P(q[0],q[1],q[2]/2); cam.x+=(x-cam.x)*.6; cam.y+=(y-60/cam.z-cam.y)*.6; clampCam(); } }
 function tourTarget() { const q=TOUR[S.tour]; return q&&q.at&&!mode&&S.farm ? q.at() : null; }
 function tourCheck() { tourPrep(); let q=TOUR[S.tour], n=S.tour; while (q&&q.ok&&q.ok()) q=TOUR[++S.tour]; if (S.tour!==n) { tourPrep(); sfx('pick'); save(); } tourShow(); }
-const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Ab Level 2. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['land','<b>Mehr Platz:</b> Unter „Kaufen“ kannst du Waldstücke dazukaufen. Oder du tippst das Schild rechts am Waldrand an.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
+const HELP = [['weizen','<b>Säen:</b> Leeres Feld antippen, dann eine Sorte antippen. Ziehst du die Sorte über die Felder, säst du nur dort.'],['mais','<b>Beete:</b> Felder, die sich an einer Seite berühren, sind ein Beet und werden zusammen gesät. Für ein zweites Beet mit einer anderen Sorte lässt du eine Lücke, zum Beispiel für einen Weg oder Zaun.'],['karotte','<b>Ernten:</b> Mit dem Finger über reife Felder wischen. Jedes Feld bringt 2 Stück.'],['ei','<b>Tiere:</b> Über den Tieren siehst du ihr Futter. Hühner fressen 2 Weizen, Kühe 2 Mais. Antippen zum Füttern und später zum Abholen.'],['brot','<b>Betriebe:</b> Bäckerei, Molkerei und Saftküche machen aus der Ernte neue Waren. Bis zu 3 Sachen gleichzeitig.'],['hof','<b>Haus ausbauen:</b> Tippe dein Haus an und bring den Handwerkern Waren. Mit jeder Stufe bekommst du neue Pflanzen, Tiere und Gebäude.'],['clock','<b>Uhren:</b> Sie zeigen, wie lange es noch dauert. Nichts verdirbt, du kannst dir Zeit lassen.'],['truck','<b>Aufträge:</b> Liefern bringt Münzen und Sterne. Rosa Aufträge erzählen eine Geschichte mit Geschenk am Ende.'],['korb','<b>Hofladen:</b> Du kannst ihn bauen, wenn du ein Bauernhaus hast. Leg Waren ins Regal, dann kauft jede Minute ein Dorfbewohner etwas, auch wenn du nicht spielst. Tippe den Hofladen an, um die Münzen abzuholen. Verkäufe bringen Ansehen.'],['shop','<b>Kaufen:</b> Felder, Gebäude und Deko. Besondere Stücke kosten Sterne.'],['hof','<b>Meine Höfe:</b> Im Menü kannst du bis zu 3 Höfe anlegen und zwischen ihnen wechseln.'],['pen','<b>Menü:</b> Tippe oben links auf das Hofschild. Dort findest du die Anleitung, den Hofnamen und den Ton.'],['land','<b>Mehr Platz:</b> Unter „Kaufen“ kannst du Waldstücke dazukaufen. Oder du tippst das Schild rechts am Waldrand an.'],['hammer','<b>Umbauen:</b> Erst antippen, dann ziehen. Wischst du woanders, bewegt sich die Karte. Dächer und Blumen kannst du umfärben.']];
 function openHelp() { open('So geht es', HELP.map(([k,t]) => `<div class="help">${ic(k,'')}<p>${t}</p></div>`).join('')+'<button class="btn" data-a="close">Alles klar</button>'); }
 function openOrders() { open('Lieferaufträge', S.orders.map((o,i) => `<div class="ord ${o.story?'story':''}"><h3>${o.who}</h3>${o.story?`<small style="justify-content:flex-start">Geschichte: ${STORIES[S.story].title}, Teil ${S.step+1} von ${STORIES[S.story].steps.length}</small>`:''}<p>${o.text}</p><div class="need">${needHtml(o.need)}</div><div class="row"><small>${ic('coin')}<b>${o.coins}</b> ${ic('star')}<b>${o.stars}</b></small><span class="row">${o.story||o.guide?'':`<button class="btn n" data-a="swap:${i}">Tauschen</button>`}<button class="btn" data-a="deliver:${i}" ${has(o.need)?'':'disabled'}>Liefern</button></span></div></div>`).join(''), openOrders); }
 /* Säen: Feld antippen, Sorte antippen = ganzes Beet. Sorte aufs Feld ziehen = nur diese Felder. */
 let seedAt=null;
 function closeSeed() { seedAt=null; $('seed').hidden=true; $('grain').hidden=true; }
-function openSeed(t) { seedAt=t; const l=level(), e=$('seed'), n=bed(t).filter(f => !f.crop).length;
-  e.innerHTML=`<p>${n>1 ? 'Antippen: alle '+n+' Felder. Ziehen: einzelne Felder.' : 'Was möchtest du säen?'}</p><div>${Object.entries(ITEMS).filter(([,i]) => i.crop).map(([k,i]) => i.lv<=l ? `<button data-seed="${k}">${ic(k,'')}<b>${i.name}</b><span class="stk">${secs(i.t)}</span>${stockHtml(k)}</button>` : `<span>${ic(k,'')}${i.name}<br>Level ${i.lv}</span>`).join('')}</div>`;
+function openSeed(t) { seedAt=t; const l=stage(), e=$('seed'), n=bed(t).filter(f => !f.crop).length;
+  e.innerHTML=`<p>${n>1 ? 'Antippen: alle '+n+' Felder. Ziehen: einzelne Felder.' : 'Was möchtest du säen?'}</p><div>${Object.entries(ITEMS).filter(([,i]) => i.crop).map(([k,i]) => i.lv<=l ? `<button data-seed="${k}">${ic(k,'')}<b>${i.name}</b><span class="stk">${secs(i.t)}</span>${stockHtml(k)}</button>` : `<span>${ic(k,'')}${i.name}<br><small>braucht ${HOUSE[i.lv-1].name}</small></span>`).join('')}</div>`;
   e.hidden=false; const [wx,wy]=P(t.x+.5,t.y+.5), x=(wx-cam.x)*cam.z+W/2, y=(wy-cam.y)*cam.z+H/2, w=e.offsetWidth, h=e.offsetHeight; let top=y-h-46*cam.z; const min=$('tour').hidden ? 84 : $('tour').offsetTop+$('tour').offsetHeight+6; if (top<min) top=y+70*cam.z; e.style.left=Math.max(6,Math.min(W-w-6,x-w/2))+'px'; e.style.top=Math.max(6,Math.min(H-h-100,top))+'px'; }
 function sowBed(k) { if (!seedAt) return; bed(seedAt).forEach(f => { if (!f.crop) plant(f,k); }); closeSeed(); }
 { let d=null; const e=$('seed');
@@ -748,8 +819,8 @@ function sowBed(k) { if (!seedAt) return; bed(seedAt).forEach(f => { if (!f.crop
   e.addEventListener('pointerup',end); e.addEventListener('pointercancel',end);
   e.addEventListener('click', v => { const b=v.target.closest('[data-seed]'); if (b&&v.detail===0) sowBed(b.dataset.seed); }); }
 let workT=null;
-function openWork(t) { workT=t; const T=now(), q=t.q||[], l=level();
-  const list=Object.entries(ITEMS).filter(([,i]) => i.at===t.k).map(([k,i]) => `<div class="ord"><div class="row"><h3>${ic(k)} ${i.name}</h3><small>${ic('clock')}${secs(i.t)}</small></div>${i.lv>l ? '' : `<div class="both">${stockHtml(k)}</div>`}${i.lv>l ? `<p>Ab Level ${i.lv}</p>` : `<div class="row"><div class="need">${needHtml(i.in)}</div><button class="btn" data-a="make:${k}" ${has(i.in)&&q.length<3?'':'disabled'}>Herstellen</button></div>`}</div>`).join('');
+function openWork(t) { workT=t; const T=now(), q=t.q||[], l=stage();
+  const list=Object.entries(ITEMS).filter(([,i]) => i.at===t.k).map(([k,i]) => `<div class="ord"><div class="row"><h3>${ic(k)} ${i.name}</h3><small>${ic('clock')}${secs(i.t)}</small></div>${i.lv>l ? '' : `<div class="both">${stockHtml(k)}</div>`}${i.lv>l ? `<p>Gibt es, sobald dein Haus die Stufe ${HOUSE[i.lv-1].name} hat.</p>` : `<div class="row"><div class="need">${needHtml(i.in)}</div><button class="btn" data-a="make:${k}" ${has(i.in)&&q.length<3?'':'disabled'}>Herstellen</button></div>`}</div>`).join('');
   open(THINGS[t.k].name, `<div class="need" id="queue" style="min-height:40px">${q.length ? q.map(j => `<span>${ic(j.k)}${T>=j.e ? 'fertig' : T>=j.s ? secs((j.e-T)/1000) : 'wartet'}</span>`).join('') : 'Hier ist gerade nichts in Arbeit. Bis zu 3 Sachen passen hinein.'}</div>${list}`, () => openWork(t)); }
 /* Hofladen */
 const shelfCount = () => S.shop.slots.reduce((a,x) => a+(x ? x.n : 0), 0);
@@ -767,10 +838,11 @@ function shopTick() {          // holt auch alle Käufe nach, während das Spiel
 let rankMsg='';
 function shopNews() {          // Meldungen erst zeigen, wenn gerade nichts anderes offen ist
   if (!S.farm||!$('veil').hidden||mode||seedAt||S.tour>=0) return;
-  if (rankMsg) { const m=rankMsg; rankMsg=''; shopAway=0; sfx('level'); open('Dein Ansehen wächst!', `<div class="row" style="justify-content:center">${ic('ruf','')}</div><p>Im Dorf bist du jetzt <b>${m}</b>. Dafür bekommst du 3 Sterne und einen Regalplatz mehr im Hofladen.</p><button class="btn" data-a="close">Weiter</button>`); $('body').querySelector('svg').style.cssText='width:90px;height:90px'; }
+  if (hausMsg) { hausMsg=false; sfx('level'); const l=newAt(S.haus); open('Dein Haus ist fertig!', `<div class="homes"><figure><canvas data-t="haus" data-n="${S.haus}"></canvas></figure></div><p>Du wohnst jetzt in einem <b>${HOUSE[S.haus-1].name}</b>. Die Nachbarn schenken dir 3 Sterne zum Einzug.</p>${l ? '<p>Neu für deinen Hof:</p><div class="grid">'+l+'</div><p></p>' : ''}<button class="btn" data-a="close">Weiter</button>`); }
+  else if (rankMsg) { const m=rankMsg; rankMsg=''; shopAway=0; sfx('level'); open('Dein Ansehen wächst!', `<div class="row" style="justify-content:center">${ic('ruf','')}</div><p>Im Dorf bist du jetzt <b>${m}</b>. Dafür bekommst du 3 Sterne und einen Regalplatz mehr im Hofladen.</p><button class="btn" data-a="close">Weiter</button>`); $('body').querySelector('svg').style.cssText='width:90px;height:90px'; }
   else if (shopAway) { toast(`Im Hofladen ${shopAway===1 ? 'wurde 1 Sache' : 'wurden '+shopAway+' Sachen'} verkauft.`); shopAway=0; }
 }
-setInterval(() => { shopTick(); shopNews(); },1000);
+setInterval(() => { shopTick(); houseTick(); shopNews(); },1000);
 function cashIn() { const c=S.shop.cash; if (!c) return; S.shop.cash=0; S.coins+=c; const h=S.things.find(t => t.k==='hofladen'); pop(h.x+1,h.y+1,'coin',c); sfx('deliver'); later(); }
 function openShelf(keep) {
   const y=keep ? $('body').scrollTop : 0, o=S.shop, a=rank(), nx=RANKS[a+1], base=RANKS[a][1], left=Math.max(0,SHOP.every-(now()-o.t)/1000);
@@ -783,14 +855,14 @@ setInterval(() => { const e=$('shnext'); if (e) e.textContent=clock(Math.max(0,S
 
 let tab=1;
 const placed = k => S.things.filter(t => t.k===k).length;
-function openShop() { const l=level(), names=['Hof','Deko','Besonderes'];
+function openShop() { const l=stage(), names=['Hof','Deko','Besonderes'];
   const items=Object.entries(THINGS).filter(([k,T]) => S.box[k]>0 ? (T.gift ? tab===2 : T.tab===tab) : T.tab===tab&&T.lv<20&&!(T.uni&&owns(k)));
-  open('Kaufen', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${tab===0&&LAND[S.land+1] ? (b => `<button class="card ${S.coins<b[2] ? 'off' : ''}" data-a="land">${ic('land','')}<b>Hof vergrößern</b><small>${ic('coin')+b[2]}</small></button>`)(LAND[S.land+1]) : ''}${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'ab Level '+T.lv : ic(T.star?'star':'coin')+(T.star||T.cost)}</small>${placed(k) ? `<span class="stk">${placed(k)} auf dem Hof</span>` : ''}</button>`; }).join('')}</div>`, openShop); }
+  open('Kaufen', `<div class="tabs">${names.map((n,i) => `<button data-a="tab:${i}" aria-pressed="${i===tab}">${n}</button>`).join('')}</div><div class="grid">${tab===0&&LAND[S.land+1] ? (b => `<button class="card ${S.coins<b[2] ? 'off' : ''}" data-a="land">${ic('land','')}<b>Hof vergrößern</b><small>${ic('coin')+b[2]}</small></button>`)(LAND[S.land+1]) : ''}${items.map(([k,T]) => { const b=S.box[k]||0, off=!b&&T.lv>l, arm=!b&&!off&&(T.star ? S.stars<T.star : S.coins<T.cost); return `<button class="card ${off||arm?'off':''}" data-a="${off?'no:'+T.lv:arm?'arm:'+(T.star?'Sterne':'Münzen'):'place:'+k}"><canvas data-t="${k}"></canvas><b>${T.name}</b><small>${b ? b+'× in der Kiste' : off ? 'braucht '+HOUSE[T.lv-1].name : ic(T.star?'star':'coin')+(T.star||T.cost)}</small>${placed(k) ? `<span class="stk">${placed(k)} auf dem Hof</span>` : ''}</button>`; }).join('')}</div>`, openShop); }
 function openStock() { const l=Object.entries(S.inv).filter(([k,n]) => ITEMS[k]&&(n>0||wanted(k))); open('Vorrat', (l.length ? `<div class="grid">${l.map(([k,n]) => `<div class="card">${ic(k,'')}<b>${ITEMS[k].name}</b>${stockHtml(k)}</div>`).join('')}</div>` : '<p>Dein Vorrat ist leer. Ernte zuerst ein Feld!</p>')); }
 /* Menü hinter dem Hofschild oben links (auch über das Bauernhaus erreichbar) */
 function openFarm() {
-  const l=level(), a=LEVEL[l-1], b=LEVEL[l], n=b&&[...Object.entries(ITEMS).filter(([,i]) => i.lv===l+1).map(([,i]) => i.name), ...Object.entries(THINGS).filter(([,t]) => t.lv===l+1).map(([,t]) => t.name)];
-  open(S.farm||'Menü', `<div class="lvbox"><div class="row"><b>Level ${l}</b><span>${b ? `noch ${b-S.xp} Punkte bis Level ${l+1}` : 'Höchstes Level erreicht!'}</span></div><div class="lvbar"><i style="width:${b ? Math.round((S.xp-a)/(b-a)*100) : 100}%"></i></div>${b ? (n.length ? `Dann gibt es: ${n.join(', ')}.` : `Dann gibt es ${20*(l+1)} Münzen und 1 Stern.`)+' Punkte bekommst du für Aufträge.' : ''}</div>
+  const n=nextHouse();
+  open(S.farm||'Menü', `<div class="lvbox"><div class="row"><b>${HOUSE[stage()-1].name}</b><span>${n ? S.bau.e ? 'wird gerade ausgebaut' : 'nächste Stufe: '+n.name : 'höchste Stufe'}</span></div><div class="lvbar"><i style="width:${houseShare()*100}%"></i></div>${S.tour>=0 ? 'Nach der Einführung kannst du dein Haus ausbauen.' : n ? '<button class="btn" data-a="haus">'+(S.bau.e ? 'Baustelle ansehen' : 'Haus ausbauen')+'</button>' : ''}</div>
   <button class="menu" data-a="farms">${ic('hof','')}<span>Meine Höfe</span></button>
   <button class="menu" data-a="help">${ic('book','')}<span>Anleitung</span></button>
   <button class="menu" data-a="rename">${ic('pen','')}<span>Hofnamen ändern</span></button>
@@ -827,21 +899,20 @@ function openParents() { open('Für Eltern', `<div class="ord"><h3>Spielstand si
 function openFarms() {
   save(); open('Meine Höfe', '<p>Auf diesem Gerät passen 3 Höfe nebeneinander. Jeder hat seinen eigenen Spielstand.</p>'+[0,1,2].map(i => { const o=i===cur ? (S.farm ? S : null) : readSlot(i);
     if (!o) return `<div class="ord"><div class="row"><h3>Platz ${i+1}: frei</h3><button class="btn" data-a="slotnew:${i}">Neuer Hof</button></div></div>`;
-    let l=1; while (l<LEVEL.length&&o.xp>=LEVEL[l]) l++;
-    return `<div class="ord" ${i===cur?'style="background:#e4f4d3;border-color:#b9dc94"':''}><h3>${esc(o.farm)}</h3><small style="justify-content:flex-start">Level ${l}, ${o.coins} Münzen, ${o.done} ${o.done===1?'Auftrag':'Aufträge'} geliefert</small><div class="row" style="margin-top:8px">${i===cur ? '<b>Diesen Hof spielst du gerade.</b>' : `<button class="btn n" data-a="slotdel:${i}">Löschen</button><button class="btn" data-a="slot:${i}">Spielen</button>`}</div></div>`; }).join('')); }
+    return `<div class="ord" ${i===cur?'style="background:#e4f4d3;border-color:#b9dc94"':''}><h3>${esc(o.farm)}</h3><small style="justify-content:flex-start">${HOUSE[o.haus-1].name}, ${o.coins} Münzen, ${o.done} ${o.done===1?'Auftrag':'Aufträge'} geliefert</small><div class="row" style="margin-top:8px">${i===cur ? '<b>Diesen Hof spielst du gerade.</b>' : `<button class="btn n" data-a="slotdel:${i}">Löschen</button><button class="btn" data-a="slot:${i}">Spielen</button>`}</div></div>`; }).join('')); }
 function useFarm(s,i) {          // Hof wechseln: erst den jetzigen sichern, dann umschalten
   if (S.farm&&!save()) { toast('Das Speichern hat nicht geklappt. Du bleibst auf diesem Hof.'); return false; }
-  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; felling=null; setMode(null); setLand(); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
+  cur=i; S=s; putRaw(SAVE+'-aktiv',String(i)); van.t=0; floats.length=0; workT=null; tab=1; shopAway=0; rankMsg=''; hausMsg=false; walkers[0]={k:'girl',x:5.5,y:5.5,tx:5.5,ty:5.5,sp:.9,wait:1}; $('tour').dataset.s=$('tour').dataset.n=''; felling=null; setMode(null); setLand(); rebuild(); refill(); cam.x=0; cam.y=230; clampCam(); close(); hud(); save(); if (!S.farm) openWelcome(); return true; }
 function openWelcome() { const other=[0,1,2].some(i => i!==cur&&readSlot(i)); open('Willkommen!', `<p>Dieser Hof gehört jetzt dir. Wie soll er heißen?</p><input id="nm" maxlength="24" placeholder="Name deines Hofs" aria-label="Name deines Hofs" autocomplete="off"><div class="row"><button class="btn" data-a="start">Los gehts!</button>${other ? '<button class="btn n" data-a="farms">Zurück zu meinen Höfen</button>' : ''}</div>`); }
 const enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c => c.charCodeAt(0)));
 
 let loaded=null;
 const ACT = {
-  close, shopen(){ openShelf(); }, shpick(i){ pickShelf(+i); }, shput(v){ const [i,k]=v.split(','); shelfAdd(+i,k,Math.min(5,Math.max(1,have(k)-wanted(k)))); openShelf(); }, shadd(v){ const [i,n]=v.split(',').map(Number), x=S.shop.slots[i]; if (x) shelfAdd(i,x.k,n); openShelf(true); },
+  close, shopen(){ openShelf(); }, shpick(i){ pickShelf(+i); }, shput(v){ const [i,k]=v.split(','); shelfAdd(+i,k,Math.min(5,Math.max(1,have(k)-wanted(k)-houseNeed(k)))); openShelf(); }, shadd(v){ const [i,n]=v.split(',').map(Number), x=S.shop.slots[i]; if (x) shelfAdd(i,x.k,n); openShelf(true); },
   shback(i){ const x=S.shop.slots[+i]; if (x) { S.inv[x.k]=have(x.k)+x.n; S.shop.slots[+i]=null; sfx('pick'); later(); } openShelf(true); }, land:openLand, landok:buyLand, help:openHelp, tour(){ const q=TOUR[S.tour]; if (!q) return; if (q.go) { tourPrep(); cam.x=0; cam.y=250; clampCam(); setMode({m:'place',k:q.go}); return; } if (q.id==='end') { S.coins+=30; S.tour=-1; sfx('level'); } else S.tour++; hud(); save(); },
   tourend(){ const fehlt=['huehner','baeckerei'].filter(k => !owns(k)); fehlt.forEach(gift); S.tour=-1; if (S.orders[0]&&S.orders[0].guide) S.orders[0]=null; refill(); tab=fehlt.length ? 0 : 1; hud(); save(); toast(fehlt.length ? `${fehlt.map(k => THINGS[k].name).join(' und ')} ${fehlt.length>1?'liegen':'liegt'} für dich unter Kaufen bereit.` : 'Die Anleitung findest du im Menü oben links.'); },
   done(){ setMode(null); save(); }, tab(i){ tab=+i; openShop(); }, farm:openFarm,
-  no(l){ toast('Das gibt es ab Level '+l+'.'); }, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
+  no(l){ toast('Dafür brauchst du ein größeres Haus: '+HOUSE[l-1].name+'.'); }, haus(){ openHouse(); }, bring:bringHouse, bauen:startHouse, arm(w){ toast('Dafür brauchst du mehr '+w+'.'); },
   deliver(i){ deliver(+i); }, swap(i){ S.orders[i]=null; S.orders[i]=newOrder(+i); hud(); save(); openOrders(); },
   place(k){ close(); setMode({m:'place',k}); },
   make(k){ if (startJob(workT,k)) openWork(workT); },
@@ -871,7 +942,7 @@ const NOTES={pick:[660,880],plant:[330],place:[220,330],deliver:[523,659,784],le
 function sfx(k) { if (!S.sound||!ac) return; NOTES[k].forEach((f,i) => { const o=ac.createOscillator(), v=ac.createGain(), t=ac.currentTime+i*.09; o.type='triangle'; o.frequency.value=f; v.gain.setValueAtTime(.13,t); v.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.22); }); }
 
 /* ================= 7. START ================= */
-setLand(); rebuild(); refill(); shopTick(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
+setLand(); rebuild(); refill(); shopTick(); houseTick(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:1.1; resize(); addEventListener('resize',resize);
 document.addEventListener('visibilitychange',() => { if (document.hidden) save(); else if (now()-verLast>60000) checkVersion(); }); addEventListener('pagehide',save);
 hud(); setInterval(hud,1500); if (!S.farm) openWelcome();
 else if (S.seen!==VERSION) { S.seen=VERSION; save(); open('Neu in Version '+VERSION, newsHtml(NEWS[0])+'<button class="btn" data-a="close">Weiterspielen</button>'); }
