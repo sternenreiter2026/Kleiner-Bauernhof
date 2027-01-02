@@ -122,8 +122,9 @@ body[data-tour=sow] [data-seed=weizen],body[data-tour=bake] [data-a="make:brot"]
 <script>
 'use strict';
 /* ================= 1. EINSTELLUNGEN – hier lässt sich fast alles leicht ändern ================= */
-const VERSION = '1.6';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
+const VERSION = '1.7';              // bei JEDER Änderung erhöhen, sonst merken die Geräte nichts davon
 const NEWS = [                      // neueste Version zuerst
+  ['1.7', '2. Januar 2027', ['Fehler behoben: Der Hof wird wieder angezeigt.']],
   ['1.6', '2. Januar 2027', ['Im Menü steht jetzt, mit welcher Version du spielst.', 'Neue Versionen werden automatisch geladen.']],
   ['1.5', '2. Januar 2027', ['Das Hofschild oben links ist jetzt ein Menü.']],
   ['1.4', '2. Januar 2027', ['Hof neu beginnen und den alten Hof zurückholen.']],
@@ -749,6 +750,7 @@ rebuild(); refill(); makeGround(); cam.x=0; cam.y=230; cam.z=innerWidth<600?.72:
 document.addEventListener('visibilitychange',() => { if (document.hidden) save(); else if (now()-verLast>60000) checkVersion(); }); addEventListener('pagehide',save);
 hud(); setInterval(hud,1500); if (!S.farm) openWelcome();
 else if (S.seen!==VERSION) { S.seen=VERSION; save(); open('Neu in Version '+VERSION, newsHtml(NEWS[0])+'<button class="btn" data-a="close">Weiterspielen</button>'); }
+requestAnimationFrame(frame);          // startet das Zeichnen, nie entfernen
 setTimeout(checkVersion,1500);
 if ('serviceWorker' in navigator && ONLINE) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
